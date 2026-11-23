@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- SOBIT Light (Gazebo) -->
 <robot name="sobit_light_gazebo" xmlns:xacro="http://ros.org/wiki/xacro">
-  <xacro:macro name="gazebo_sensors" params="robot_name enable_tf_prefix:=True enable_front_cam_color:=True enable_back_cam_color:=True enable_head_cam_color:=True enable_head_cam_depth:=True enable_hand_cam_color:=True enable_hand_cam_depth:=True enable_lidar:=True enable_imu:=True">
+  <xacro:macro name="gazebo_sensors" params="robot_name enable_tf_prefix:=True">
+    <!-- The sensor switches are the robot's enable_* xacro args, read directly below -->
     <!-- Sensor frame ids must match the TF tree: prefixed only when
          robot_state_publisher runs with frame_prefix (enable_tf_prefix). -->
     <xacro:property name="tf_prefix" value="${robot_name + '/' if str(enable_tf_prefix).lower() == 'true' else ''}"/>
