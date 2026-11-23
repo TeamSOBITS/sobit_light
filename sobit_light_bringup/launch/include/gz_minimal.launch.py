@@ -1,5 +1,4 @@
 import os
-import re
 
 from ament_index_python.packages import get_package_share_directory
 
@@ -17,7 +16,12 @@ def generate_launch_description():
         DeclareLaunchArgument('robot_name',                 default_value='sobit_light'),
         DeclareLaunchArgument('robot_id',                   default_value='0'),
         DeclareLaunchArgument('world_model',                default_value='empty',
-                              description='empty | wrs | small_house | rcjo2025'),
+                              description='empty | wrs | small_house | precomp2025_arena | rcjo2025_arena | '
+                                          'rcjo2026_arena | rcw2026_arena (any sobits_sim_worlds world)'),
+        DeclareLaunchArgument('world_closed',               default_value='false',
+                              description='Closed environment: 2.5 m walls + solid ceiling + '
+                                          'per-room lights. The sobits_sim_worlds arenas '
+                                          'implement it; ignored by every other world.'),
         DeclareLaunchArgument('robot_coords_x',             default_value='-5.5'),
         DeclareLaunchArgument('robot_coords_y',             default_value='1.5'),
         DeclareLaunchArgument('robot_coords_Y',             default_value='0.0'),
@@ -51,17 +55,6 @@ def _bool(lc, context):
     return 'True' if lc.perform(context).lower() in ('true', '1', 'yes') else 'False'
 
 
-def _gz_world_name(path):
-    """Read the <world name='...'> attribute for /world/<name>/... bridge topics.
-    Shipped worlds declare it literally; falls back to Gazebo's 'default'."""
-    try:
-        with open(path) as f:
-            m = re.search(r"<world\s+name=['\"]([^'\"]+)['\"]", f.read())
-    except OSError:
-        return 'default'
-    return m.group(1) if m else 'default'
-
-
 
 def _viewer(context, robot_name):
     """Return the launch action for the chosen viewer, or nothing."""
@@ -89,27 +82,11 @@ def launch_setup(context, *args, **kwargs):
     robot_name  = LaunchConfiguration('robot_name').perform(context)
     robot_id    = int(LaunchConfiguration('robot_id').perform(context))
     world_model = LaunchConfiguration('world_model').perform(context)
-    headless    = LaunchConfiguration('headless').perform(context).lower() in ('true', '1', 'yes')
-
-    # Resolve world file from world_model string
-    if world_model == 'wrs':
-        world_file = os.path.join(
-            get_package_share_directory('tmc_wrs_gz_worlds'),
-            'worlds', 'wrs2020.world.xacro')
-    elif world_model == 'small_house':
-        world_file = os.path.join(
-            get_package_share_directory('aws_small_house_world'),
-            'worlds', 'small_house.world')
-    elif world_model == 'rcjo2025':
-        world_file = os.path.join(
-            get_package_share_directory('sobits_sim_worlds'),
-            'worlds', 'rcjo2025_arena.world.xacro')
-    else:  # 'empty' and anything unknown
-        world_file = os.path.join(
-            get_package_share_directory('sobit_light_description'),
-            'worlds', 'empty_w_physics.sdf')
-
-    gz_world_name = _gz_world_name(world_file)
+    if world_model == 'empty':  # the robot's own empty world (its physics settings)
+        world_model = os.path.join(get_package_share_directory('sobit_light_description'),
+                                   'worlds', 'empty_w_physics.sdf')
+    elif world_model == 'rcjo2025':  # former name of rcjo2025_arena
+        world_model = 'rcjo2025_arena'
 
     gz_bridge_node = Node(
         package='ros_gz_bridge',
@@ -117,11 +94,6 @@ def launch_setup(context, *args, **kwargs):
         arguments=[
             "/clock" + "@rosgraph_msgs/msg/Clock" + "[gz.msgs.Clock",
             "/tf"    + "@tf2_msgs/msg/TFMessage"  + "[gz.msgs.Pose_V",
-            # Entity control services
-            f"/world/{gz_world_name}/control@ros_gz_interfaces/srv/ControlWorld",
-            f"/world/{gz_world_name}/create@ros_gz_interfaces/srv/SpawnEntity",
-            f"/world/{gz_world_name}/remove@ros_gz_interfaces/srv/DeleteEntity",
-            f"/world/{gz_world_name}/set_pose@ros_gz_interfaces/srv/SetEntityPose",
         ],
         parameters=[{'use_sim_time': True}],
         output='screen',
@@ -130,12 +102,17 @@ def launch_setup(context, *args, **kwargs):
 
     effective_robot_name = robot_name if robot_id == 0 else f'{robot_name}_{robot_id}'
 
-    headless_flag = ' --headless-rendering -s' if headless else ''
+    # World resolution, xacro expansion, GZ_SIM_RESOURCE_PATH and the /world/<name>/* service bridge live there
     gz_sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([
-            PathJoinSubstitution([FindPackageShare('ros_gz_sim'), 'launch', 'gz_sim.launch.py'])
+            PathJoinSubstitution([FindPackageShare('sobits_sim_worlds'),
+                                  'launch', 'world.launch.py'])
         ]),
-        launch_arguments={'gz_args': f'{headless_flag} -r -v 4 {world_file}'}.items(),
+        launch_arguments={
+            'world': world_model,
+            'closed': _bool(LaunchConfiguration('world_closed'), context),
+            'headless': _bool(LaunchConfiguration('headless'), context),
+        }.items(),
     )
 
     robot = IncludeLaunchDescription(
