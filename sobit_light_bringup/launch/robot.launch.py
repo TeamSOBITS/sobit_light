@@ -169,9 +169,7 @@ def launch_gz(context, *args, **kwargs):
         'robots',
         'sobit_light_robot.urdf.xacro'
     )
-    robot_description_config = xacro.process_file(
-        robot_description,
-        mappings={
+    xacro_mappings = {
             'robot_name'                : robot_name,
             'enable_mobile_base'        : enable_mobile_base,
             'enable_head'               : enable_head,
@@ -191,7 +189,21 @@ def launch_gz(context, *args, **kwargs):
             'enable_imu'             : enable_imu,
             'enable_tf_prefix'          : 'True' if enable_tf_prefix else 'False',
             'dxl_sl_port'               : dxl_sl_port,
-        })
+        }
+    robot_description_config = xacro.process_file(robot_description, mappings=xacro_mappings)
+
+    # Gazebo spawns every module; robot_description (TF, MoveIt, ros2_control) keeps only the enabled ones,
+    # so a disabled module stays in the world but has no controller or joint states (sensors: own flags)
+    gz_spawn_file = None
+    if simulator == 'gz':
+        from sobits_sim_worlds import sim_launch
+        full = xacro.process_file(robot_description, mappings=dict(
+            xacro_mappings, enable_gz='True',
+            **{m: 'True' for m in ('enable_mobile_base', 'enable_head', 'enable_arm', 'enable_hand')}))
+        srdf = xacro.process_file(os.path.join(get_package_share_directory('sobit_light_moveit_config'),
+                                               'config', 'sobit_light.srdf.xacro'))
+        gz_spawn_file = sim_launch.gz_full_model(full.toxml(), robot_description_config.toxml(),
+                                                 hold=sim_launch.srdf_group_state(srdf.toxml()))
     
     head_cam_config = os.path.join(get_package_share_directory(
         'sobit_light_bringup'),
@@ -350,7 +362,7 @@ def launch_gz(context, *args, **kwargs):
         executable='create',
         namespace=robot_name,
         arguments=[
-            '-topic', '/' + robot_name + '/robot_description',
+            '-file', gz_spawn_file or '',
             '-name', robot_name,
             '-x', robot_coords_x,
             '-y', robot_coords_y,
@@ -503,21 +515,20 @@ def launch_gz(context, *args, **kwargs):
         package='ros_gz_bridge',
         executable='parameter_bridge',
         namespace=robot_name,
-        arguments=[
-                    "/" + robot_name + "/joint_states" + "@sensor_msgs/msg/JointState" + "[gz.msgs.Model",
-                    # "/model/" + robot_name + "/pose" + "@geometry_msgs/msg/Pose" + "[gz.msgs.Pose",
-                    "/" + robot_name + "/base_front_camera/camera_info" + "@sensor_msgs/msg/CameraInfo" + "[gz.msgs.CameraInfo",
-                    "/" + robot_name + "/base_front_camera/color" + "@sensor_msgs/msg/Image" + "[gz.msgs.Image",
-                    "/" + robot_name + "/base_back_camera/camera_info" + "@sensor_msgs/msg/CameraInfo" + "[gz.msgs.CameraInfo",
-                    "/" + robot_name + "/base_back_camera/color" + "@sensor_msgs/msg/Image" + "[gz.msgs.Image",
-                    "/" + robot_name + "/head_camera/camera_info" + "@sensor_msgs/msg/CameraInfo" + "[gz.msgs.CameraInfo",
-                    "/" + robot_name + "/head_camera/color" + "@sensor_msgs/msg/Image" + "[gz.msgs.Image",
-                    "/" + robot_name + "/hand_camera/camera_info" + "@sensor_msgs/msg/CameraInfo" + "[gz.msgs.CameraInfo",
-                    "/" + robot_name + "/hand_camera/color" + "@sensor_msgs/msg/Image" + "[gz.msgs.Image",
-                    "/" + robot_name + "/lidar/scan" + "@sensor_msgs/msg/LaserScan" + "[gz.msgs.LaserScan",
-                    "/" + robot_name + "/lidar/scan/points" + "@sensor_msgs/msg/PointCloud2" + "[gz.msgs.PointCloudPacked",
-                    "/" + robot_name + "/imu" + "@sensor_msgs/msg/Imu" + "[gz.msgs.IMU",
-                ],
+        # Only the sensors that are on (their own enable flags; a disabled module keeps its sensors)
+        arguments=["/" + robot_name + "/joint_states" + "@sensor_msgs/msg/JointState" + "[gz.msgs.Model"]
+                  + [f"/{robot_name}/{topic}@sensor_msgs/msg/{kind}[gz.msgs.{gz_kind}"
+                     for on, topics in ((enable_front_cam_color, ('base_front_camera/camera_info', 'base_front_camera/color')),
+                                        (enable_back_cam_color, ('base_back_camera/camera_info', 'base_back_camera/color')),
+                                        (enable_head_cam_color, ('head_camera/camera_info', 'head_camera/color')),
+                                        (enable_hand_cam_color, ('hand_camera/camera_info', 'hand_camera/color')),
+                                        (enable_lidar, ('lidar/scan', 'lidar/scan/points')),
+                                        (enable_imu, ('imu',)))
+                     if on == 'True'
+                     for topic in topics
+                     for kind, gz_kind in [{'camera_info': ('CameraInfo', 'CameraInfo'), 'color': ('Image', 'Image'),
+                                            'scan': ('LaserScan', 'LaserScan'), 'points': ('PointCloud2', 'PointCloudPacked'),
+                                            'imu': ('Imu', 'IMU')}[topic.rsplit('/', 1)[-1]]]],
         remappings=[
                     ("/" + robot_name + "/head_camera/camera_info", "/" + robot_name + "/head_camera/color/camera_info"),
                     ("/" + robot_name + "/head_camera/color", "/" + robot_name + "/head_camera/color/image_raw"),
