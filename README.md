@@ -359,7 +359,7 @@ ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco
 ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco headless:=true
 ```
 
-起動時に，sobits_sim_worldsの`scripts/mujoco_scene.py`がワールドのMJCF（`<asset_root>/mjcf/<world>[_closed]/`）とロボットのMJCF（`<asset_root>/mjcf/robots/sobit_light/`）を出現位置で結合し，ワールドと同じディレクトリに`scene_sobit_light.xml`を生成します．これを`robot.launch.py simulator:=mujoco mujoco_model:=<scene>`が読み込みます．
+起動時に，`sobits_sim_worlds.mujoco_scene`がワールドのMJCF（`<asset_root>/mjcf/<world>[_closed]/`）とロボットのMJCF（`<asset_root>/mjcf/robots/sobit_light/`）を出現位置で結合し，ワールドと同じディレクトリに`scene_sobit_light.xml`を生成します．これを`robot.launch.py simulator:=mujoco mujoco_model:=<scene>`が読み込みます．
 
 [mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py)はgz_minimalの引数（出現位置，`enable_imu`を除くモジュール・センサの引数，`enable_viz`）に加えて，`world_model`（デフォルトは`rcjo2026_arena`，またはMJCFの絶対パス），`world_closed`，`asset_root`（Isaacと同じ），`headless`を持ちます．
 

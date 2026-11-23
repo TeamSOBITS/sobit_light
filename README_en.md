@@ -410,7 +410,7 @@ ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco
 ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco headless:=true
 ```
 
-At launch, `scripts/mujoco_scene.py` of sobits_sim_worlds merges the world MJCF (`<asset_root>/mjcf/<world>[_closed]/`) and the robot MJCF (`<asset_root>/mjcf/robots/sobit_light/`) at the spawn pose into `scene_sobit_light.xml` next to the world, which `robot.launch.py simulator:=mujoco mujoco_model:=<scene>` loads.
+At launch, `sobits_sim_worlds.mujoco_scene` merges the world MJCF (`<asset_root>/mjcf/<world>[_closed]/`) and the robot MJCF (`<asset_root>/mjcf/robots/sobit_light/`) at the spawn pose into `scene_sobit_light.xml` next to the world, which `robot.launch.py simulator:=mujoco mujoco_model:=<scene>` loads.
 
 [mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py) takes the arguments of gz_minimal (spawn pose, module/sensor flags except `enable_imu`, `enable_viz`), plus `world_model` (default `rcjo2026_arena`, or an absolute MJCF path), `world_closed`, `asset_root` (as for Isaac) and `headless`.
 
