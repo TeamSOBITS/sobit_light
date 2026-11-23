@@ -199,7 +199,7 @@ dpkg -l | grep ros-jazzy-joy-linux
 2. Bluetooth を使用して PC と dualshock の接続を行う
 - HOME + SHARE を青点滅まで長押し → Bluetooth で "Wireless Controller" を選択
 
-3. `real_minimal.launch.py` 起動後、テレオペ launch を起動
+3. `real_minimal.launch.py` を `enable_teleop:=true` で起動後（`ros2 launch sobit_light_bringup real_minimal.launch.py enable_teleop:=true`）、テレオペ launch を起動
 ```sh
 ros2 launch sobits_teleop sobits_teleop.launch.py robot_name:=sobit_light device:=ps4
 ```
@@ -223,7 +223,7 @@ Rerunでの可視化ブリッジは https://github.com/TeamSOBITS/sobits_viz に
 
 [sim_minimal.launch.py](sobit_light_bringup/launch/sim_minimal.launch.py)を使うと，以下の3つのシミュレータを1つのコマンドで起動できます．
 `simulator:=gz|isaac|mujoco`（デフォルトは`gz`）でバックエンドの`launch/include/<sim>_minimal.launch.py`を選択します．その他の引数は各launchファイルの引数の和集合であり，それぞれのlaunchファイルには宣言されている引数だけが渡されます（`--show-args`で一覧を確認できます）．
-空の値は渡されないため，`world_model`のデフォルトはGazeboでは`empty`，IsaacとMuJoCoでは`rcjo2025_arena`となります．
+全SOBITSロボット共通の引数（ワールド，出現位置，`enable_viz`など）は`sobits_sim_worlds.sim_launch`で定義され，SOBIT HOMEやSOBIT PROと同じ名前・デフォルトです．`world_model`のデフォルトはどのシミュレータでも`rcjo2026_arena`です．
 
 ```sh
 ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcjo2025_arena headless:=true
@@ -241,28 +241,29 @@ ros2 launch sobit_light_bringup sim_minimal.launch.py
 
 | World Name | 説明 |
 | --- | --- |
-| `empty` | 家具などのない環境を出現． |
+| `empty` | 家具などのない環境を出現（SOBIT LIGHT用の物理設定）． |
 | `wrs` | WRS2020に実施されたTidy Up環境を出現． |
-| `small_room` | AWSが開発された小型部屋のレイアウトを出現．|
+| `small_house` | AWSが開発された小型住宅のレイアウトを出現．|
+| `precomp2025_arena` | 2025年プレ大会のアリーナを出現． |
+| `rcjo2025_arena` | RCJ Open 2025のアリーナを出現． |
+| `rcjo2026_arena` | RCJ Open 2026のアリーナを出現（デフォルト）． |
+| `rcw2026_arena` | RoboCup 2026のアリーナ（ヒンジ付きドア）を出現． |
 
-環境を変更するために，`world_model`を[gz_minimal.launch.py](sobit_light_bringup/launch/include/gz_minimal.launch.py)で変更してください．
+環境は起動引数`world_model`（またはワールドファイルの絶対パス）で選択します．`world_closed:=true`で閉じたアリーナ（高さ2.5 mの壁，天井，部屋ごとの照明）になります．ワールドは[sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_gazebo_worlds)経由で読み込まれ，Gazeboのモデルパスもそこで設定されます．
+
+```sh
+ros2 launch sobit_light_bringup sim_minimal.launch.py world_model:=rcw2026_arena world_closed:=true
+```
 
 
 正常に動作した場合は，次のようなGazeboの画面が表示されます．
 ![SOBIT LIGHT Gazebo Harmonic](sobit_light/docs/img/sobit_light_gz_sim.png)
 
 > [!TIP]
-> 実機と同じようなセンサも搭載されていますので，パソコンによって処理が重くなる可能性がありますので，必要なセンサだけを[gz_minimal.launch.py](sobit_light_bringup/launch/include/gz_minimal.launch.py)で選択してください．
+> 実機と同じようなセンサも搭載されていますので，パソコンによって処理が重くなる可能性がありますので，不要なセンサは起動引数で無効にしてください（デフォルトはすべて`true`）：`enable_front_cam_color`，`enable_back_cam_color`，`enable_head_cam_color`，`enable_head_cam_depth`，`enable_hand_cam_color`，`enable_hand_cam_depth`，`enable_lidar`，`enable_imu`（Gazeboのみ）．
 
-```python
-'enable_gz_front_cam_color' : 'True',
-'enable_gz_back_cam_color'  : 'True',
-'enable_gz_head_cam_color'  : 'True',
-'enable_gz_head_cam_depth'  : 'True',
-'enable_gz_hand_cam_color'  : 'True',
-'enable_gz_hand_cam_depth'  : 'True',
-'enable_gz_lidar'           : 'True',
-'enable_gz_imu'             : 'True',
+```sh
+ros2 launch sobit_light_bringup sim_minimal.launch.py enable_front_cam_color:=false enable_back_cam_color:=false
 ```
 
 また，複数のSOBIT LIGHTを同じシミュレーション環境でも出現できます．
@@ -329,12 +330,12 @@ Gazeboの代わりにIsaac Sim 6.1も利用できます．Isaac Simはホスト�
 
 launchをCtrl-Cで終了しても，Isaacは起動（再生）したままです．再度launchするとワールドを読み込み直してロボットを出現させます．GUIで開いたワールドをそのまま使う場合は`spawn_only:=true`を指定してください．
 
-[isaac_minimal.launch.py](sobit_light_bringup/launch/include/isaac_minimal.launch.py)はgz_minimalのモジュール・センサの引数（`enable_gz_imu`を除く）に加えて，以下の引数を持ちます．
+[isaac_minimal.launch.py](sobit_light_bringup/launch/include/isaac_minimal.launch.py)はgz_minimalのモジュール・センサの引数（`enable_imu`を除く）に加えて，以下の引数を持ちます．
 センサの引数を`false`にすると，Isaac内でもそのセンサが無効になります（出現前にそのグラフを無効化します）．モジュールの引数はROS側のコントローラを起動しないだけです．
 
 | 引数 | デフォルト | 説明 |
 | --- | --- | --- |
-| `world_model` | `rcjo2025_arena` | 読み込むワールド（`<asset_root>/usd/<name>.usda`），またはUSDファイルの絶対パス． |
+| `world_model` | `rcjo2026_arena` | 読み込むワールド（`<asset_root>/usd/<name>.usda`），またはUSDファイルの絶対パス． |
 | `world_closed` | `false` | `_closed`版（壁，天井，部屋の照明付き）を読み込む． |
 | `asset_root` | （空） | アセットのディレクトリ．空の場合は`SOBITS_SIM_ASSET_ROOT`，それもなければsobits_sim_worldsの`export/`を使用． |
 | `robot_usd` | （空） | ロボットのUSD．空の場合は`<asset_root>/usd/robots/sobit_light/sobit_light.usd`を使用． |
@@ -360,10 +361,10 @@ ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco headless
 
 起動時に，sobits_sim_worldsの`scripts/mujoco_scene.py`がワールドのMJCF（`<asset_root>/mjcf/<world>[_closed]/`）とロボットのMJCF（`<asset_root>/mjcf/robots/sobit_light/`）を出現位置で結合し，ワールドと同じディレクトリに`scene_sobit_light.xml`を生成します．これを`robot.launch.py simulator:=mujoco mujoco_model:=<scene>`が読み込みます．
 
-[mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py)はgz_minimalの引数（出現位置，`enable_gz_imu`を除くモジュール・センサの引数，`enable_viz`）に加えて，`world_model`（デフォルトは`rcjo2025_arena`，またはMJCFの絶対パス），`world_closed`，`asset_root`（Isaacと同じ），`headless`を持ちます．
+[mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py)はgz_minimalの引数（出現位置，`enable_imu`を除くモジュール・センサの引数，`enable_viz`）に加えて，`world_model`（デフォルトは`rcjo2026_arena`，またはMJCFの絶対パス），`world_closed`，`asset_root`（Isaacと同じ），`headless`を持ちます．
 
 URDFの`ros2_control`ブロックは`MujocoSystemInterface`に切り替わり（`enable_mujoco:=true`），各ジョイントは同名のMJCFアクチュエータを駆動します．台車はGazeboと同様に`wheel_controller`で動かします．
-カメラとLiDARのプラグインはトピック，フレーム，周期を[mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml)から読み込みます．無効にしたカメラは要求時のみ描画され（`policy: polled`），`enable_gz_lidar:=false`でLiDARプラグインは読み込まれません．
+カメラとLiDARのプラグインはトピック，フレーム，周期を[mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml)から読み込みます．無効にしたカメラは要求時のみ描画され（`policy: polled`），`enable_lidar:=false`でLiDARプラグインは読み込まれません．
 
 **既知の違い**：
 

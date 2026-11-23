@@ -218,7 +218,7 @@ dpkg -l | grep ros-jazzy-joy-linux
     2. Turn on Bluetooth and select "Wireless Controller".
     3. When the flashing stops and the blue light stays on, the connection is complete.
 
-3. After launching SOBIT LIGHT’s [real_minimal.launch.py](sobit_light_bringup/launch/real_minimal.launch.py), start the teleoperation launch.
+3. After launching SOBIT LIGHT’s [real_minimal.launch.py](sobit_light_bringup/launch/real_minimal.launch.py) with `enable_teleop:=true` (`ros2 launch sobit_light_bringup real_minimal.launch.py enable_teleop:=true`), start the teleoperation launch.
 >[!WARNING] At startup, the manipulator will move to the initial_pose. Please check the manipulator's state before proceeding.
 
 ```sh
@@ -276,7 +276,7 @@ Launch it with `ros2 launch sobits_viz_rerun rerun.launch.py robot_name:=sobit_l
 
 ### One entry point: sim_minimal
 
-[sim_minimal.launch.py](sobit_light_bringup/launch/sim_minimal.launch.py) starts any of the three simulators below with one command. `simulator:=gz|isaac|mujoco` (default `gz`) picks the backend `launch/include/<sim>_minimal.launch.py`; the other arguments are the union of theirs, and each launcher only receives the ones it declares (`--show-args` lists them all). An empty value is not forwarded, so `world_model` defaults to `empty` for Gazebo and to `rcjo2025_arena` for Isaac and MuJoCo.
+[sim_minimal.launch.py](sobit_light_bringup/launch/sim_minimal.launch.py) starts any of the three simulators below with one command. `simulator:=gz|isaac|mujoco` (default `gz`) picks the backend `launch/include/<sim>_minimal.launch.py`; the other arguments are the union of theirs, and each launcher only receives the ones it declares (`--show-args` lists them all). The arguments every SOBITS robot shares (world, spawn pose, `enable_viz`, ...) come from `sobits_sim_worlds.sim_launch` and have the same names and defaults as on SOBIT HOME and SOBIT PRO; every simulator defaults to `world_model:=rcjo2026_arena`.
 
 ```sh
 ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcjo2025_arena headless:=true
@@ -286,7 +286,7 @@ ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco world_mo
 
 ### Run on Gazebo Sim
 
-SOBIT LIGHT has a simulation environment with Gazebo Fortress, allowing you to verify operations even without the actual machine.
+SOBIT LIGHT has a simulation environment with Gazebo Harmonic, allowing you to verify operations even without the actual machine.
 
 ```sh
 ros2 launch sobit_light_bringup sim_minimal.launch.py
@@ -296,27 +296,28 @@ At present, the following virtual environments are available.
 
 | World Name   | Description |
 | ------------ | ----------- |
-| `empty`        | Spawns an environment without furniture or obstacles. |
+| `empty`        | Spawns an environment without furniture or obstacles (SOBIT LIGHT's own physics settings). |
 | `wrs`          | Spawns the Tidy Up environment used in WRS2020. |
-| `small_room`   | Spawns a small room layout developed by AWS. |
+| `small_house`  | Spawns a small house layout developed by AWS. |
+| `precomp2025_arena` | Spawns the 2025 pre-competition arena world. |
+| `rcjo2025_arena` | Spawns the RCJ Open 2025 arena world. |
+| `rcjo2026_arena` | Spawns the RCJ Open 2026 arena world (default). |
+| `rcw2026_arena` | Spawns the RoboCup 2026 arena world, with hinged doors. |
 
-To change the environment, modify the `world_model` parameter in [gz_minimal.launch.py](sobit_light_bringup/launch/include/gz_minimal.launch.py).
+Choose the environment with the `world_model` launch argument (or an absolute path to a world file); `world_closed:=true` loads the closed arena (2.5 m walls, ceiling and room lights). The worlds are loaded through [sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_gazebo_worlds), which also sets the Gazebo model path.
+
+```sh
+ros2 launch sobit_light_bringup sim_minimal.launch.py world_model:=rcw2026_arena world_closed:=true
+```
 
 If it works correctly, the following Gazebo screen will be displayed.
 ![SOBIT LIGHT Gazebo Ignition](sobit_light/docs/img/sobit_light_gz_sim.png)
 
 > [!TIP]
-> Since it is equipped with sensors similar to the actual machine, the processing may become heavy depending on the computer. Please select only the necessary sensors in [gz_minimal.launch.py](sobit_light_bringup/launch/include/gz_minimal.launch.py).
+> Since it is equipped with sensors similar to the actual machine, the processing may become heavy depending on the computer. Switch off the sensors you do not need with launch arguments (all default to `true`): `enable_front_cam_color`, `enable_back_cam_color`, `enable_head_cam_color`, `enable_head_cam_depth`, `enable_hand_cam_color`, `enable_hand_cam_depth`, `enable_lidar`, `enable_imu` (Gazebo only).
 
-```python
-'enable_gz_front_cam_color' : 'True',
-'enable_gz_back_cam_color'  : 'True',
-'enable_gz_head_cam_color'  : 'True',
-'enable_gz_head_cam_depth'  : 'True',
-'enable_gz_hand_cam_color'  : 'True',
-'enable_gz_hand_cam_depth'  : 'True',
-'enable_gz_lidar'           : 'True',
-'enable_gz_imu'             : 'True',
+```sh
+ros2 launch sobit_light_bringup sim_minimal.launch.py enable_front_cam_color:=false enable_back_cam_color:=false
 ```
 
 Additionally, multiple SOBIT LIGHTs can be spawned in the same simulation environment. To do so, configure [gz_minimal.launch.py](sobit_light_bringup/launch/include/gz_minimal.launch.py) to execute `gz_robot.launch.py` according to the number of robots.
@@ -382,11 +383,11 @@ The host setup (Isaac install, assets, the `~/colcon_ws` link) is described in t
 
 Ctrl-C on the launch leaves Isaac running (and playing). Launching again reloads the world and respawns the robot; `spawn_only:=true` skips the reload for a world opened by hand in the GUI.
 
-[isaac_minimal.launch.py](sobit_light_bringup/launch/include/isaac_minimal.launch.py) takes the module/sensor flags of gz_minimal (except `enable_gz_imu`) plus the following. A sensor flag set to `false` also switches that sensor off inside Isaac (its graph is deactivated before the spawn); a module flag only drops the ROS-side controller.
+[isaac_minimal.launch.py](sobit_light_bringup/launch/include/isaac_minimal.launch.py) takes the module/sensor flags of gz_minimal (except `enable_imu`) plus the following. A sensor flag set to `false` also switches that sensor off inside Isaac (its graph is deactivated before the spawn); a module flag only drops the ROS-side controller.
 
 | Argument | Default | Description |
 | --- | --- | --- |
-| `world_model` | `rcjo2025_arena` | World to load (`<asset_root>/usd/<name>.usda`), or an absolute path to a USD file. |
+| `world_model` | `rcjo2026_arena` | World to load (`<asset_root>/usd/<name>.usda`), or an absolute path to a USD file. |
 | `world_closed` | `false` | Load the `_closed` variant (walls, ceiling and room lights). |
 | `asset_root` | (empty) | Asset directory. Empty uses `SOBITS_SIM_ASSET_ROOT`, else the `export/` directory of sobits_sim_worlds. |
 | `robot_usd` | (empty) | Robot USD. Empty uses `<asset_root>/usd/robots/sobit_light/sobit_light.usd`. |
@@ -411,9 +412,9 @@ ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco headless
 
 At launch, `scripts/mujoco_scene.py` of sobits_sim_worlds merges the world MJCF (`<asset_root>/mjcf/<world>[_closed]/`) and the robot MJCF (`<asset_root>/mjcf/robots/sobit_light/`) at the spawn pose into `scene_sobit_light.xml` next to the world, which `robot.launch.py simulator:=mujoco mujoco_model:=<scene>` loads.
 
-[mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py) takes the arguments of gz_minimal (spawn pose, module/sensor flags except `enable_gz_imu`, `enable_viz`), plus `world_model` (default `rcjo2025_arena`, or an absolute MJCF path), `world_closed`, `asset_root` (as for Isaac) and `headless`.
+[mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py) takes the arguments of gz_minimal (spawn pose, module/sensor flags except `enable_imu`, `enable_viz`), plus `world_model` (default `rcjo2026_arena`, or an absolute MJCF path), `world_closed`, `asset_root` (as for Isaac) and `headless`.
 
-The URDF switches the `ros2_control` block to `MujocoSystemInterface` (`enable_mujoco:=true`); its joints drive the MJCF actuators of the same name and `wheel_controller` drives the base as in Gazebo. The camera and lidar plugins take their topics, frames and rate from [mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml); a disabled camera is only rendered on request (`policy: polled`), `enable_gz_lidar:=false` drops the lidar plugin.
+The URDF switches the `ros2_control` block to `MujocoSystemInterface` (`enable_mujoco:=true`); its joints drive the MJCF actuators of the same name and `wheel_controller` drives the base as in Gazebo. The camera and lidar plugins take their topics, frames and rate from [mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml); a disabled camera is only rendered on request (`policy: polled`), `enable_lidar:=false` drops the lidar plugin.
 
 **Known differences**:
 
