@@ -102,7 +102,7 @@ def launch_setup(context, *args, **kwargs):
             'worlds', 'small_house.world')
     elif world_model == 'rcjo2025':
         world_file = os.path.join(
-            get_package_share_directory('sobits_gazebo_worlds'),
+            get_package_share_directory('sobits_sim_worlds'),
             'worlds', 'rcjo2025_arena.world.xacro')
     else:  # 'empty' and anything unknown
         world_file = os.path.join(

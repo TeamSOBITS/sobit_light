@@ -331,7 +331,7 @@ def launch_gz(context, *args, **kwargs):
             # host reaches under the same path through its ~/colcon_ws symlink (see the Isaac README section)
             override_dir = None
             if simulator == 'isaac':
-                pkg_xml = os.path.join(get_package_share_directory('sobits_gazebo_worlds'), 'package.xml')
+                pkg_xml = os.path.join(get_package_share_directory('sobits_sim_worlds'), 'package.xml')
                 override_dir = os.path.join(os.path.dirname(os.path.realpath(pkg_xml)), 'export')
             override = tempfile.NamedTemporaryFile(
                 'w', prefix='wheel_controller_tf_prefix_', suffix='.yaml', delete=False, dir=override_dir)

@@ -23,7 +23,7 @@ def generate_launch_description():
         DeclareLaunchArgument('robot_coords_Y',             default_value='0.0'),
         DeclareLaunchArgument('asset_root',                 default_value='',
                               description='Directory holding mjcf/. Empty = $SOBITS_SIM_ASSET_ROOT, '
-                                          'else the sobits_gazebo_worlds source export/ directory'),
+                                          'else the sobits_sim_worlds source export/ directory'),
         DeclareLaunchArgument('headless',                   default_value='false',
                               description='Run MuJoCo without the Simulate window'),
         DeclareLaunchArgument('enable_viz',                 default_value='',
@@ -74,9 +74,9 @@ def _viewer(context, robot_name):
 
 
 def _worlds_src():
-    """sobits_gazebo_worlds source dir: export/ and scripts/ are not installed, symlink-install
+    """sobits_sim_worlds source dir: export/ and scripts/ are not installed, symlink-install
     links package.xml back to the source package."""
-    pkg_xml = os.path.join(get_package_share_directory('sobits_gazebo_worlds'), 'package.xml')
+    pkg_xml = os.path.join(get_package_share_directory('sobits_sim_worlds'), 'package.xml')
     return os.path.dirname(os.path.realpath(pkg_xml))
 
 

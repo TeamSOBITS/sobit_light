@@ -51,7 +51,7 @@
   <exec_depend>python3-yaml</exec_depend>
   <exec_depend>dynamixel_hardware</exec_depend>
   <exec_depend>realsense2_camera</exec_depend>
-  <exec_depend>sobits_gazebo_worlds</exec_depend>
+  <exec_depend>sobits_sim_worlds</exec_depend>
   <exec_depend>tmc_wrs_gz_worlds</exec_depend>
   <exec_depend>aws_small_house_world</exec_depend>
 

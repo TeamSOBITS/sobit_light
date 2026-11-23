@@ -369,7 +369,7 @@ IncludeLaunchDescription(
 ### Run on Isaac Sim
 
 Isaac Sim 6.1 can be used instead of Gazebo. It runs on the host and is started by hand; the container drives it through services.
-The host setup (Isaac install, assets, the `~/colcon_ws` link) is described in the [sobits_gazebo_worlds README](../sobits_gazebo_worlds/README.md#isaac-sim).
+The host setup (Isaac install, assets, the `~/colcon_ws` link) is described in the [sobits_sim_worlds README](../sobits_gazebo_worlds/README.md#isaac-sim).
 
 1. On the host, start the runner and leave it running:
     ```sh
@@ -388,7 +388,7 @@ Ctrl-C on the launch leaves Isaac running (and playing). Launching again reloads
 | --- | --- | --- |
 | `world_model` | `rcjo2025_arena` | World to load (`<asset_root>/usd/<name>.usda`), or an absolute path to a USD file. |
 | `world_closed` | `false` | Load the `_closed` variant (walls, ceiling and room lights). |
-| `asset_root` | (empty) | Asset directory. Empty uses `SOBITS_SIM_ASSET_ROOT`, else the `export/` directory of sobits_gazebo_worlds. |
+| `asset_root` | (empty) | Asset directory. Empty uses `SOBITS_SIM_ASSET_ROOT`, else the `export/` directory of sobits_sim_worlds. |
 | `robot_usd` | (empty) | Robot USD. Empty uses `<asset_root>/usd/robots/sobit_light/sobit_light.usd`. |
 | `spawn_only` | `false` | Do not load the world; use the one already open in the Isaac GUI. |
 | `wait_timeout` | `120` | Seconds to wait for the runner's services. |
@@ -409,7 +409,7 @@ ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco
 ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco headless:=true
 ```
 
-At launch, `scripts/mujoco_scene.py` of sobits_gazebo_worlds merges the world MJCF (`<asset_root>/mjcf/<world>[_closed]/`) and the robot MJCF (`<asset_root>/mjcf/robots/sobit_light/`) at the spawn pose into `scene_sobit_light.xml` next to the world, which `robot.launch.py simulator:=mujoco mujoco_model:=<scene>` loads.
+At launch, `scripts/mujoco_scene.py` of sobits_sim_worlds merges the world MJCF (`<asset_root>/mjcf/<world>[_closed]/`) and the robot MJCF (`<asset_root>/mjcf/robots/sobit_light/`) at the spawn pose into `scene_sobit_light.xml` next to the world, which `robot.launch.py simulator:=mujoco mujoco_model:=<scene>` loads.
 
 [mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py) takes the arguments of gz_minimal (spawn pose, module/sensor flags except `enable_gz_imu`, `enable_viz`), plus `world_model` (default `rcjo2025_arena`, or an absolute MJCF path), `world_closed`, `asset_root` (as for Isaac) and `headless`.
 

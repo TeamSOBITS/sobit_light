@@ -22,7 +22,7 @@ ARGUMENTS = [
     ('robot_coords_y',            '1.5',         'Spawn y [m]'),
     ('robot_coords_Y',            '0.0',         'Spawn yaw [rad]'),
     ('headless',                  'false',       'gz / mujoco: no GUI (gz headless rendering, no MuJoCo Simulate window)'),
-    ('asset_root',                '',            'isaac / mujoco: dir holding usd/ and mjcf/. Empty = $SOBITS_SIM_ASSET_ROOT or sobits_gazebo_worlds export/'),
+    ('asset_root',                '',            'isaac / mujoco: dir holding usd/ and mjcf/. Empty = $SOBITS_SIM_ASSET_ROOT or sobits_sim_worlds export/'),
     ('robot_usd',                 '',            'isaac: robot USD. Empty = <asset_root>/usd/robots/<robot_name>/<robot_name>.usd'),
     ('spawn_only',                'false',       'isaac: skip load-world (world already open in the Isaac GUI)'),
     ('wait_timeout',              '120',         'isaac: seconds to wait for the simulation_interfaces services'),

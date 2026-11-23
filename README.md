@@ -316,7 +316,7 @@ IncludeLaunchDescription(
 ### Isaac Simでの実行方法
 
 Gazeboの代わりにIsaac Sim 6.1も利用できます．Isaac Simはホスト側で手動で起動し，コンテナからサービス経由で操作します．
-ホスト側の準備（Isaacのインストール，アセット，`~/colcon_ws`のリンク）は[sobits_gazebo_worldsのREADME](../sobits_gazebo_worlds/README.md#isaac-sim)を参照してください．
+ホスト側の準備（Isaacのインストール，アセット，`~/colcon_ws`のリンク）は[sobits_sim_worldsのREADME](../sobits_gazebo_worlds/README.md#isaac-sim)を参照してください．
 
 1. ホスト側でランナーを起動し，そのままにしておきます．
     ```sh
@@ -336,7 +336,7 @@ launchをCtrl-Cで終了しても，Isaacは起動（再生）したままです
 | --- | --- | --- |
 | `world_model` | `rcjo2025_arena` | 読み込むワールド（`<asset_root>/usd/<name>.usda`），またはUSDファイルの絶対パス． |
 | `world_closed` | `false` | `_closed`版（壁，天井，部屋の照明付き）を読み込む． |
-| `asset_root` | （空） | アセットのディレクトリ．空の場合は`SOBITS_SIM_ASSET_ROOT`，それもなければsobits_gazebo_worldsの`export/`を使用． |
+| `asset_root` | （空） | アセットのディレクトリ．空の場合は`SOBITS_SIM_ASSET_ROOT`，それもなければsobits_sim_worldsの`export/`を使用． |
 | `robot_usd` | （空） | ロボットのUSD．空の場合は`<asset_root>/usd/robots/sobit_light/sobit_light.usd`を使用． |
 | `spawn_only` | `false` | ワールドを読み込まず，Isaac GUIで開いているワールドを使用． |
 | `wait_timeout` | `120` | ランナーのサービスを待つ秒数． |
@@ -358,7 +358,7 @@ ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco
 ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco headless:=true
 ```
 
-起動時に，sobits_gazebo_worldsの`scripts/mujoco_scene.py`がワールドのMJCF（`<asset_root>/mjcf/<world>[_closed]/`）とロボットのMJCF（`<asset_root>/mjcf/robots/sobit_light/`）を出現位置で結合し，ワールドと同じディレクトリに`scene_sobit_light.xml`を生成します．これを`robot.launch.py simulator:=mujoco mujoco_model:=<scene>`が読み込みます．
+起動時に，sobits_sim_worldsの`scripts/mujoco_scene.py`がワールドのMJCF（`<asset_root>/mjcf/<world>[_closed]/`）とロボットのMJCF（`<asset_root>/mjcf/robots/sobit_light/`）を出現位置で結合し，ワールドと同じディレクトリに`scene_sobit_light.xml`を生成します．これを`robot.launch.py simulator:=mujoco mujoco_model:=<scene>`が読み込みます．
 
 [mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py)はgz_minimalの引数（出現位置，`enable_gz_imu`を除くモジュール・センサの引数，`enable_viz`）に加えて，`world_model`（デフォルトは`rcjo2025_arena`，またはMJCFの絶対パス），`world_closed`，`asset_root`（Isaacと同じ），`headless`を持ちます．
 
