@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- SOBIT Light (Gazebo) -->
 <robot name="sobit_light_gazebo" xmlns:xacro="http://ros.org/wiki/xacro">
-  <xacro:macro name="gazebo_sensors" params="robot_name enable_tf_prefix:=True enable_gz_front_cam_color:=True enable_gz_back_cam_color:=True enable_gz_head_cam_color:=True enable_gz_head_cam_depth:=True enable_gz_hand_cam_color:=True enable_gz_hand_cam_depth:=True enable_gz_lidar:=True enable_gz_imu:=True">
+  <xacro:macro name="gazebo_sensors" params="robot_name enable_tf_prefix:=True enable_front_cam_color:=True enable_back_cam_color:=True enable_head_cam_color:=True enable_head_cam_depth:=True enable_hand_cam_color:=True enable_hand_cam_depth:=True enable_lidar:=True enable_imu:=True">
     <!-- Sensor frame ids must match the TF tree: prefixed only when
          robot_state_publisher runs with frame_prefix (enable_tf_prefix). -->
     <xacro:property name="tf_prefix" value="${robot_name + '/' if str(enable_tf_prefix).lower() == 'true' else ''}"/>
@@ -46,7 +46,7 @@
     </xacro:if>
 
     <!-- Sensor - Base Front Camera (Color) -->
-    <xacro:if value="${$(arg enable_gz_front_cam_color) and $(arg enable_mobile_base)}">
+    <xacro:if value="${$(arg enable_front_cam_color) and $(arg enable_mobile_base)}">
       <gazebo reference="imu_link">
         <sensor name="imu_sensor" type="imu">
           <pose>0 0 0 0 0 0</pose>
@@ -101,7 +101,7 @@
     </gazebo> -->
 
     <!-- Sensor - Base Front Camera (Color) -->
-    <xacro:if value="${$(arg enable_gz_front_cam_color) and $(arg enable_mobile_base)}">
+    <xacro:if value="${$(arg enable_front_cam_color) and $(arg enable_mobile_base)}">
       <gazebo reference="camera_front_link">
         <sensor name="base_front_camera_color" type="camera">
           <pose>0 0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0 </pose>
@@ -174,7 +174,7 @@
     </gazebo> -->
 
     <!-- Sensor - Base Back Camera (Color) -->
-    <xacro:if value="${$(arg enable_gz_back_cam_color) and $(arg enable_mobile_base)}">
+    <xacro:if value="${$(arg enable_back_cam_color) and $(arg enable_mobile_base)}">
       <gazebo reference="camera_back_link">
         <sensor name="base_back_camera_color" type="camera">
           <pose>0 0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0 </pose>
@@ -209,7 +209,7 @@
     </xacro:if>
 
     <!-- Sensor - Head Camera (Color) -->
-    <xacro:if value="${$(arg enable_gz_head_cam_color) and $(arg enable_head)}">
+    <xacro:if value="${$(arg enable_head_cam_color) and $(arg enable_head)}">
       <gazebo reference="head_camera_color_optical_frame">
         <sensor name="head_camera_color" type="camera">
           <pose>0 0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0 </pose>
@@ -244,7 +244,7 @@
     </xacro:if>
 
     <!-- Sensor - Head Camera (Depth) -->
-    <xacro:if value="${$(arg enable_gz_head_cam_depth) and $(arg enable_head)}">
+    <xacro:if value="${$(arg enable_head_cam_depth) and $(arg enable_head)}">
       <gazebo reference="head_camera_depth_frame">
         <sensor name="head_camera_depth" type="depth">
           <pose>0 0 ${0.0175/2} 0 0 0 </pose>
@@ -278,7 +278,7 @@
     </xacro:if>
 
     <!-- Sensor - Hand Camera (Color) -->
-    <xacro:if value="${$(arg enable_gz_hand_cam_color) and $(arg enable_hand)}">
+    <xacro:if value="${$(arg enable_hand_cam_color) and $(arg enable_hand)}">
       <gazebo reference="hand_camera_color_optical_frame">
         <sensor name="hand_camera_color" type="camera">
           <pose>0 0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0 </pose>
@@ -313,7 +313,7 @@
     </xacro:if>
 
     <!-- Sensor - Hand Camera (Depth) -->
-    <xacro:if value="${$(arg enable_gz_hand_cam_depth) and $(arg enable_hand)}">
+    <xacro:if value="${$(arg enable_hand_cam_depth) and $(arg enable_hand)}">
       <gazebo reference="hand_camera_depth_frame">
         <sensor name="hand_camera_depth" type="depth">
           <pose>0 0 ${0.0175/2} 0 0 0 </pose>
@@ -347,7 +347,7 @@
     </xacro:if>
 
     <!-- Sensor - LiDAR -->
-    <xacro:if value="${$(arg enable_gz_lidar) and $(arg enable_mobile_base)}">
+    <xacro:if value="${$(arg enable_lidar) and $(arg enable_mobile_base)}">
       <gazebo reference="laser_frame">
         <sensor name="lidar" type="gpu_lidar">
           <pose>0 0 0 0 0 0</pose>

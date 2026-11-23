@@ -40,6 +40,7 @@ def generate_launch_description():
 
     arg_robot_coords_x = DeclareLaunchArgument('robot_coords_x', default_value='0')
     arg_robot_coords_y = DeclareLaunchArgument('robot_coords_y', default_value='0')
+    arg_robot_coords_z = DeclareLaunchArgument('robot_coords_z', default_value='0')
     arg_robot_coords_Y = DeclareLaunchArgument('robot_coords_Y', default_value='0')
 
     arg_enable_mobile_base = DeclareLaunchArgument('enable_mobile_base', default_value='True')
@@ -59,28 +60,27 @@ def generate_launch_description():
     arg_mujoco_headless           = DeclareLaunchArgument(
         'mujoco_headless', default_value='false',
         description='simulator:=mujoco only: run without the Simulate window')
-    arg_enable_gz_front_cam_color = DeclareLaunchArgument('enable_gz_front_cam_color', default_value='True')
-    arg_enable_gz_back_cam_color  = DeclareLaunchArgument('enable_gz_back_cam_color', default_value='True')
-    arg_enable_gz_head_cam_color  = DeclareLaunchArgument('enable_gz_head_cam_color', default_value='True')
-    arg_enable_gz_head_cam_depth  = DeclareLaunchArgument('enable_gz_head_cam_depth', default_value='True')
-    arg_enable_gz_hand_cam_color  = DeclareLaunchArgument('enable_gz_hand_cam_color', default_value='True')
-    arg_enable_gz_hand_cam_depth  = DeclareLaunchArgument('enable_gz_hand_cam_depth', default_value='True')
-    arg_enable_gz_lidar           = DeclareLaunchArgument('enable_gz_lidar', default_value='True')
-    arg_enable_gz_imu             = DeclareLaunchArgument('enable_gz_imu', default_value='True')
+    arg_enable_front_cam_color = DeclareLaunchArgument('enable_front_cam_color', default_value='True')
+    arg_enable_back_cam_color  = DeclareLaunchArgument('enable_back_cam_color', default_value='True')
+    arg_enable_head_cam_color  = DeclareLaunchArgument('enable_head_cam_color', default_value='True')
+    arg_enable_head_cam_depth  = DeclareLaunchArgument('enable_head_cam_depth', default_value='True')
+    arg_enable_hand_cam_color  = DeclareLaunchArgument('enable_hand_cam_color', default_value='True')
+    arg_enable_hand_cam_depth  = DeclareLaunchArgument('enable_hand_cam_depth', default_value='True')
+    arg_enable_lidar           = DeclareLaunchArgument('enable_lidar', default_value='True')
+    arg_enable_imu             = DeclareLaunchArgument('enable_imu', default_value='True')
 
-    arg_enable_real_head_cam = DeclareLaunchArgument('enable_real_head_cam', default_value='True')
-    arg_enable_real_hand_cam = DeclareLaunchArgument('enable_real_hand_cam', default_value='True')
 
     arg_enable_tf_prefix = DeclareLaunchArgument('enable_tf_prefix', default_value='True')
 
     arg_enable_moveit   = DeclareLaunchArgument('enable_moveit', default_value='True')
-    arg_enable_teleop   = DeclareLaunchArgument('enable_teleop', default_value='True')
+    arg_enable_teleop   = DeclareLaunchArgument('enable_teleop', default_value='False')
     arg_enable_moveit_rviz = DeclareLaunchArgument('enable_moveit_rviz', default_value='false')
 
     return LaunchDescription([
         arg_robot_name,
         arg_robot_coords_x,
         arg_robot_coords_y,
+        arg_robot_coords_z,
         arg_robot_coords_Y,
         arg_enable_mobile_base,
         arg_enable_head,
@@ -90,16 +90,14 @@ def generate_launch_description():
         arg_simulator,
         arg_mujoco_model,
         arg_mujoco_headless,
-        arg_enable_gz_front_cam_color,
-        arg_enable_gz_back_cam_color,
-        arg_enable_gz_head_cam_color,
-        arg_enable_gz_head_cam_depth,
-        arg_enable_gz_hand_cam_color,
-        arg_enable_gz_hand_cam_depth,
-        arg_enable_gz_lidar,
-        arg_enable_gz_imu,
-        arg_enable_real_head_cam,
-        arg_enable_real_hand_cam,
+        arg_enable_front_cam_color,
+        arg_enable_back_cam_color,
+        arg_enable_head_cam_color,
+        arg_enable_head_cam_depth,
+        arg_enable_hand_cam_color,
+        arg_enable_hand_cam_depth,
+        arg_enable_lidar,
+        arg_enable_imu,
         arg_enable_tf_prefix,
         arg_enable_moveit,
         arg_enable_teleop,
@@ -117,6 +115,7 @@ def launch_gz(context, *args, **kwargs):
 
     robot_coords_x = LaunchConfiguration('robot_coords_x').perform(context)
     robot_coords_y = LaunchConfiguration('robot_coords_y').perform(context)
+    robot_coords_z = LaunchConfiguration('robot_coords_z').perform(context)
     robot_coords_Y = LaunchConfiguration('robot_coords_Y').perform(context)
 
     enable_mobile_base = _bool_str(LaunchConfiguration('enable_mobile_base').perform(context))
@@ -125,20 +124,18 @@ def launch_gz(context, *args, **kwargs):
     enable_hand        = _bool_str(LaunchConfiguration('enable_hand').perform(context))
 
     enable_gz                 = _bool_str(LaunchConfiguration('enable_gz').perform(context))
-    enable_gz_front_cam_color = _bool_str(LaunchConfiguration('enable_gz_front_cam_color').perform(context))
-    enable_gz_back_cam_color  = _bool_str(LaunchConfiguration('enable_gz_back_cam_color').perform(context))
-    enable_gz_head_cam_color  = _bool_str(LaunchConfiguration('enable_gz_head_cam_color').perform(context))
-    enable_gz_head_cam_depth  = _bool_str(LaunchConfiguration('enable_gz_head_cam_depth').perform(context))
-    enable_gz_hand_cam_color  = _bool_str(LaunchConfiguration('enable_gz_hand_cam_color').perform(context))
-    enable_gz_hand_cam_depth  = _bool_str(LaunchConfiguration('enable_gz_hand_cam_depth').perform(context))
-    enable_gz_lidar           = _bool_str(LaunchConfiguration('enable_gz_lidar').perform(context))
-    enable_gz_imu             = _bool_str(LaunchConfiguration('enable_gz_imu').perform(context))
+    enable_front_cam_color = _bool_str(LaunchConfiguration('enable_front_cam_color').perform(context))
+    enable_back_cam_color  = _bool_str(LaunchConfiguration('enable_back_cam_color').perform(context))
+    enable_head_cam_color  = _bool_str(LaunchConfiguration('enable_head_cam_color').perform(context))
+    enable_head_cam_depth  = _bool_str(LaunchConfiguration('enable_head_cam_depth').perform(context))
+    enable_hand_cam_color  = _bool_str(LaunchConfiguration('enable_hand_cam_color').perform(context))
+    enable_hand_cam_depth  = _bool_str(LaunchConfiguration('enable_hand_cam_depth').perform(context))
+    enable_lidar           = _bool_str(LaunchConfiguration('enable_lidar').perform(context))
+    enable_imu             = _bool_str(LaunchConfiguration('enable_imu').perform(context))
     simulator                 = LaunchConfiguration('simulator').perform(context).strip().lower()
     mujoco_model              = LaunchConfiguration('mujoco_model').perform(context)
     mujoco_headless           = _bool_str(LaunchConfiguration('mujoco_headless').perform(context))
 
-    enable_real_head_cam = _bool_str(LaunchConfiguration('enable_real_head_cam').perform(context)) # TODO: Implement
-    enable_real_hand_cam = _bool_str(LaunchConfiguration('enable_real_hand_cam').perform(context)) # TODO: Implement
 
     enable_tf_prefix = _bool_str(LaunchConfiguration('enable_tf_prefix').perform(context)) == 'True'
     tf_prefix = robot_name + '/' if enable_tf_prefix else ''
@@ -184,14 +181,14 @@ def launch_gz(context, *args, **kwargs):
             'enable_mujoco'             : 'True' if simulator == 'mujoco' else 'False',
             'mujoco_model'              : mujoco_model,
             'mujoco_headless'           : mujoco_headless.lower(),
-            'enable_gz_front_cam_color' : enable_gz_front_cam_color,
-            'enable_gz_back_cam_color'  : enable_gz_back_cam_color,
-            'enable_gz_head_cam_color'  : enable_gz_head_cam_color,
-            'enable_gz_head_cam_depth'  : enable_gz_head_cam_depth,
-            'enable_gz_hand_cam_color'  : enable_gz_hand_cam_color,
-            'enable_gz_hand_cam_depth'  : enable_gz_hand_cam_depth,
-            'enable_gz_lidar'           : enable_gz_lidar,
-            'enable_gz_imu'             : enable_gz_imu,
+            'enable_front_cam_color' : enable_front_cam_color,
+            'enable_back_cam_color'  : enable_back_cam_color,
+            'enable_head_cam_color'  : enable_head_cam_color,
+            'enable_head_cam_depth'  : enable_head_cam_depth,
+            'enable_hand_cam_color'  : enable_hand_cam_color,
+            'enable_hand_cam_depth'  : enable_hand_cam_depth,
+            'enable_lidar'           : enable_lidar,
+            'enable_imu'             : enable_imu,
             'enable_tf_prefix'          : 'True' if enable_tf_prefix else 'False',
             'dxl_sl_port'               : dxl_sl_port,
         })
@@ -260,12 +257,12 @@ def launch_gz(context, *args, **kwargs):
                     mujoco_plugins_config,
                     robot_name,
                     {
-                        'head_camera':  enable_head == 'True' and 'True' in (enable_gz_head_cam_color, enable_gz_head_cam_depth),
-                        'hand_camera':  enable_hand == 'True' and 'True' in (enable_gz_hand_cam_color, enable_gz_hand_cam_depth),
-                        'camera_front': enable_mobile_base == 'True' and enable_gz_front_cam_color == 'True',
-                        'camera_rear':  enable_mobile_base == 'True' and enable_gz_back_cam_color == 'True',
+                        'head_camera':  enable_head == 'True' and 'True' in (enable_head_cam_color, enable_head_cam_depth),
+                        'hand_camera':  enable_hand == 'True' and 'True' in (enable_hand_cam_color, enable_hand_cam_depth),
+                        'camera_front': enable_mobile_base == 'True' and enable_front_cam_color == 'True',
+                        'camera_rear':  enable_mobile_base == 'True' and enable_back_cam_color == 'True',
                     },
-                    enable_mobile_base == 'True' and enable_gz_lidar == 'True',
+                    enable_mobile_base == 'True' and enable_lidar == 'True',
                     tf_prefix),
             ],
             remappings=[
@@ -357,6 +354,7 @@ def launch_gz(context, *args, **kwargs):
             '-name', robot_name,
             '-x', robot_coords_x,
             '-y', robot_coords_y,
+            '-z', robot_coords_z,
             '-Y', robot_coords_Y,
         ],
         output='screen',
@@ -462,7 +460,8 @@ def launch_gz(context, *args, **kwargs):
     )
 
     if simulator == 'none':
-        if enable_real_head_cam == 'True':
+        # Real cameras: a driver per camera with its color or depth stream enabled (as on sobit_home)
+        if 'True' in (enable_head_cam_color, enable_head_cam_depth):
             rs_head_launch = IncludeLaunchDescription(
                 PythonLaunchDescriptionSource([
                     PathJoinSubstitution([
@@ -481,7 +480,7 @@ def launch_gz(context, *args, **kwargs):
             )
             nodes.append(rs_head_launch)
 
-        if enable_real_hand_cam == 'True':
+        if 'True' in (enable_hand_cam_color, enable_hand_cam_depth):
             rs_hand_launch = IncludeLaunchDescription(
                 PythonLaunchDescriptionSource([
                     PathJoinSubstitution([
@@ -543,7 +542,7 @@ def launch_gz(context, *args, **kwargs):
         output='screen'
     )
 
-    depth_cams = [('head_camera', enable_gz_head_cam_depth), ('hand_camera', enable_gz_hand_cam_depth)]
+    depth_cams = [('head_camera', enable_head_cam_depth), ('hand_camera', enable_hand_cam_depth)]
 
     # Depth gets its own bridge, stamped with the optical frame, and a ROS-side
     # point cloud, so the topics match the real RealSense driver's layout.
@@ -630,10 +629,10 @@ def launch_gz(context, *args, **kwargs):
     # Base cameras have no /color/ segment in their topic, unlike head/hand.
     color_compressed_nodes = []
     for cam, enabled, in_topic in [
-        ('head_camera', enable_gz_head_cam_color, f'/{robot_name}/head_camera/color/image_raw'),
-        ('hand_camera', enable_gz_hand_cam_color, f'/{robot_name}/hand_camera/color/image_raw'),
-        ('front_camera', enable_gz_front_cam_color, f'/{robot_name}/front_camera/image_raw'),
-        ('back_camera', enable_gz_back_cam_color, f'/{robot_name}/back_camera/image_raw'),
+        ('head_camera', enable_head_cam_color, f'/{robot_name}/head_camera/color/image_raw'),
+        ('hand_camera', enable_hand_cam_color, f'/{robot_name}/hand_camera/color/image_raw'),
+        ('front_camera', enable_front_cam_color, f'/{robot_name}/front_camera/image_raw'),
+        ('back_camera', enable_back_cam_color, f'/{robot_name}/back_camera/image_raw'),
     ]:
         if enabled == 'True':
             out_topic = f'{in_topic}/compressed'
