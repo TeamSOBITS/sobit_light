@@ -5,10 +5,9 @@ sobits_sim_worlds.sim_launch.common_arguments; sim is gz | isaac | mujoco | real
 """
 from launch.actions import DeclareLaunchArgument
 
-PACKAGE = 'sobit_light_bringup'
 ROBOT_NAME = 'sobit_light'
 ENABLE_TF_PREFIX = 'true'
-ROBOT_COORDS_Z = '0.0'
+EMPTY_WORLD = ('sobit_light_description', 'worlds/empty_w_physics.sdf')
 
 
 def module_arguments(sim):
@@ -40,7 +39,3 @@ def module_arguments(sim):
     if sim == 'gz':
         args.append(DeclareLaunchArgument('enable_imu', default_value='true', description='Sensor: base IMU'))
     return args
-
-
-def module_names(sim):
-    return [a.name for a in module_arguments(sim)]
