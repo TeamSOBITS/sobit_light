@@ -321,7 +321,7 @@ Gazeboの代わりにIsaac Sim 6.1も利用できます．Isaac Simはホスト�
 
 1. ホスト側でランナーを起動し，そのままにしておきます．
     ```sh
-    ~/docker_containers/jazzy_sobit_home_2_moveit_ws/src/sobits_gazebo_worlds/scripts/isaac_sim.sh
+    ~/docker_containers/jazzy_sobit_home_2_moveit_ws/src/urdf2usd_ros/scripts/isaac_sim.sh
     ```
 2. コンテナ内でロボットを起動します．ワールドの読み込み，ロボットの出現，ROSスタックの起動まで自動で行われます．
     ```sh

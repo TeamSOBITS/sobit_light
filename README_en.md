@@ -374,7 +374,7 @@ The host setup (Isaac install, assets, the `~/colcon_ws` link) is described in t
 
 1. On the host, start the runner and leave it running:
     ```sh
-    ~/docker_containers/jazzy_sobit_home_2_moveit_ws/src/sobits_gazebo_worlds/scripts/isaac_sim.sh
+    ~/docker_containers/jazzy_sobit_home_2_moveit_ws/src/urdf2usd_ros/scripts/isaac_sim.sh
     ```
 2. In the container, launch the robot. The launch loads the world, spawns the robot and starts the ROS stack:
     ```sh
