@@ -257,12 +257,12 @@ def launch_gz(context, *args, **kwargs):
                     mujoco_plugins_config,
                     robot_name,
                     {
-                        'head_camera':  enable_head == 'True' and 'True' in (enable_head_cam_color, enable_head_cam_depth),
-                        'hand_camera':  enable_hand == 'True' and 'True' in (enable_hand_cam_color, enable_hand_cam_depth),
-                        'camera_front': enable_mobile_base == 'True' and enable_front_cam_color == 'True',
-                        'camera_rear':  enable_mobile_base == 'True' and enable_back_cam_color == 'True',
+                        'head_camera':  'True' in (enable_head_cam_color, enable_head_cam_depth),
+                        'hand_camera':  'True' in (enable_hand_cam_color, enable_hand_cam_depth),
+                        'camera_front': enable_front_cam_color == 'True',
+                        'camera_rear':  enable_back_cam_color == 'True',
                     },
-                    enable_mobile_base == 'True' and enable_lidar == 'True',
+                    enable_lidar == 'True',
                     tf_prefix),
             ],
             remappings=[
