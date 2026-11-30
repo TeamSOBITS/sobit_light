@@ -149,15 +149,9 @@
     </joint>
 
     <!-- Link - End Effector -->
+    <!-- No visual: a red 1 cm marker between the fingertips showed in every hand-camera frame
+         in the simulators (RViz shows the TCP as a TF frame) -->
     <link name="${prefix_hand}_end_effector_link">
-      <visual>
-        <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
-        <geometry>
-          <box size="0.01 0.01 0.01" />
-        </geometry>
-        <material name="red"/>
-      </visual>
-
       <inertial>
         <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
         <mass value="0.0001" />
