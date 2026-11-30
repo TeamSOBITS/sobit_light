@@ -299,7 +299,7 @@
               <format>RGB_INT8</format>
             </image>
             <clip>
-              <near>0.1</near>
+              <near>0.01</near>  <!-- fingers and a held can sit 0.06-0.10 m from the lens -->
               <far>10</far>
             </clip>
             <!-- TODO - adjust noise -->
