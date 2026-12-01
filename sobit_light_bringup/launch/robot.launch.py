@@ -37,6 +37,9 @@ def _mujoco_plugin_params(path, robot_name, cameras_on, enable_lidar, frame_pref
 
 def generate_launch_description():
     arg_robot_name = DeclareLaunchArgument('robot_name', default_value='sobit_light')
+    arg_mujoco_plugins_config = DeclareLaunchArgument(
+        'mujoco_plugins_config', default_value='',
+        description="simulator:=mujoco only: plugins YAML ('' = this package's config/mujoco_plugins.yaml)")
 
     arg_robot_coords_x = DeclareLaunchArgument('robot_coords_x', default_value='0')
     arg_robot_coords_y = DeclareLaunchArgument('robot_coords_y', default_value='0')
@@ -78,6 +81,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         arg_robot_name,
+        arg_mujoco_plugins_config,
         arg_robot_coords_x,
         arg_robot_coords_y,
         arg_robot_coords_z,
@@ -256,8 +260,9 @@ def launch_gz(context, *args, **kwargs):
 
     if simulator == 'mujoco':
         # Patched controller_manager hosting MuJoCo (+ Simulate window); publishes /clock
-        mujoco_plugins_config = os.path.join(get_package_share_directory(
-            'sobit_light_bringup'), 'config', 'mujoco_plugins.yaml')
+        mujoco_plugins_config = (LaunchConfiguration('mujoco_plugins_config').perform(context)
+                                 or os.path.join(get_package_share_directory(
+                                     'sobit_light_bringup'), 'config', 'mujoco_plugins.yaml'))
         control_node = Node(
             package="mujoco_ros2_control",
             executable="ros2_control_node",

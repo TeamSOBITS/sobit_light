@@ -36,6 +36,10 @@ def module_arguments(sim):
             DeclareLaunchArgument('enable_back_cam_color', default_value='true', description='Sensor: base back camera'),
             DeclareLaunchArgument('enable_lidar', default_value='true', description='Sensor: base lidar'),
         ]
+    if sim == 'mujoco':
+        args.append(DeclareLaunchArgument(
+            'mujoco_plugins_config', default_value='',
+            description="mujoco_ros2_control plugins YAML ('' = sobit_light_bringup/config/mujoco_plugins.yaml)"))
     if sim == 'gz':
         args.append(DeclareLaunchArgument('enable_imu', default_value='true', description='Sensor: base IMU'))
     return args
