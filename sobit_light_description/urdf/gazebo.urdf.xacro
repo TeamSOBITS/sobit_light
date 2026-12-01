@@ -392,5 +392,21 @@
       </plugin>
     </gazebo>
 
+    <!-- Finger contact friction: with the default mu 1 a closed hand slid over the can without
+         lifting it; DART takes min(mu) per pair (as on SOBIT HOME, objects use mu 2 too). -->
+    <xacro:if value="${$(arg enable_hand)}">
+      <xacro:property name="finger_mu" value="2.0" />
+      <xacro:macro name="finger_friction" params="link">
+        <gazebo reference="${link}">
+          <mu1>${finger_mu}</mu1>
+          <mu2>${finger_mu}</mu2>
+        </gazebo>
+      </xacro:macro>
+      <xacro:finger_friction link="hand_link" />
+      <xacro:finger_friction link="hand_sub_link" />
+      <xacro:finger_friction link="hand_finger_tip_l_link" />
+      <xacro:finger_friction link="hand_finger_tip_r_link" />
+    </xacro:if>
+
   </xacro:macro>
 </robot>
