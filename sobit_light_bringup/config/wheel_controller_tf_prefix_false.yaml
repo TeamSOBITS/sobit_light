@@ -1,0 +1,5 @@
+# diff_drive_controller prefixes its odom TF frames with the namespace unless this is false;
+# robot.launch.py passes the file matching enable_tf_prefix (Isaac: always, its USD pins false).
+/**:
+  ros__parameters:
+    tf_frame_prefix_enable: false
