@@ -16,7 +16,7 @@ ros_packages=(
     "dynamixel_hardware"
     "realsense_ros"
     "kachaka-api"
-    "sobits_gazebo_worlds"
+    "sobits_sim_worlds"
     "sobits_viz"
 )
 

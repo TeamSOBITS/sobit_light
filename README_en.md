@@ -304,7 +304,7 @@ At present, the following virtual environments are available.
 | `rcjo2026_arena` | Spawns the RCJ Open 2026 arena world (default). |
 | `rcw2026_arena` | Spawns the RoboCup 2026 arena world, with hinged doors. |
 
-Choose the environment with the `world_model` launch argument (or an absolute path to a world file); `world_closed:=true` loads the closed arena (2.5 m walls, ceiling and room lights). The worlds are loaded through [sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_gazebo_worlds), which also sets the Gazebo model path.
+Choose the environment with the `world_model` launch argument (or an absolute path to a world file); `world_closed:=true` loads the closed arena (2.5 m walls, ceiling and room lights). The worlds are loaded through [sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_sim_worlds), which also sets the Gazebo model path.
 
 ```sh
 ros2 launch sobit_light_bringup sim_minimal.launch.py world_model:=rcw2026_arena world_closed:=true
@@ -370,7 +370,7 @@ IncludeLaunchDescription(
 ### Run on Isaac Sim
 
 Isaac Sim 6.1 can be used instead of Gazebo. It runs on the host and is started by hand; the container drives it through services.
-The host setup (Isaac install, assets, the `~/colcon_ws` link) is described in the [sobits_sim_worlds README](../sobits_gazebo_worlds/README.md#isaac-sim).
+The host setup (Isaac install, assets, the `~/colcon_ws` link) is described in the [sobits_sim_worlds README](https://github.com/TeamSOBITS/sobits_sim_worlds#isaac-sim).
 
 1. On the host, start the runner and leave it running:
     ```sh

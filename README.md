@@ -249,7 +249,7 @@ ros2 launch sobit_light_bringup sim_minimal.launch.py
 | `rcjo2026_arena` | RCJ Open 2026のアリーナを出現（デフォルト）． |
 | `rcw2026_arena` | RoboCup 2026のアリーナ（ヒンジ付きドア）を出現． |
 
-環境は起動引数`world_model`（またはワールドファイルの絶対パス）で選択します．`world_closed:=true`で閉じたアリーナ（高さ2.5 mの壁，天井，部屋ごとの照明）になります．ワールドは[sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_gazebo_worlds)経由で読み込まれ，Gazeboのモデルパスもそこで設定されます．
+環境は起動引数`world_model`（またはワールドファイルの絶対パス）で選択します．`world_closed:=true`で閉じたアリーナ（高さ2.5 mの壁，天井，部屋ごとの照明）になります．ワールドは[sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_sim_worlds)経由で読み込まれ，Gazeboのモデルパスもそこで設定されます．
 
 ```sh
 ros2 launch sobit_light_bringup sim_minimal.launch.py world_model:=rcw2026_arena world_closed:=true
@@ -317,7 +317,7 @@ IncludeLaunchDescription(
 ### Isaac Simでの実行方法
 
 Gazeboの代わりにIsaac Sim 6.1も利用できます．Isaac Simはホスト側で手動で起動し，コンテナからサービス経由で操作します．
-ホスト側の準備（Isaacのインストール，アセット，`~/colcon_ws`のリンク）は[sobits_sim_worldsのREADME](../sobits_gazebo_worlds/README.md#isaac-sim)を参照してください．
+ホスト側の準備（Isaacのインストール，アセット，`~/colcon_ws`のリンク）は[sobits_sim_worldsのREADME](https://github.com/TeamSOBITS/sobits_sim_worlds/blob/jazzy-devel/README.ja.md#isaac-sim)を参照してください．
 
 1. ホスト側でランナーを起動し，そのままにしておきます．
     ```sh
