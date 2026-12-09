@@ -421,6 +421,7 @@ The URDF switches the `ros2_control` block to `MujocoSystemInterface` (`enable_m
 - No IMU: MuJoCo publishes no `imu` topic.
 - `mujoco/ground_truth` (`nav_msgs/Odometry`, frame `odom`): pose and twist of the base free joint straight from the physics, next to the wheel odometry.
 - `<cam>/depth/image_rect_raw` is `32FC1` metres and framed in `<cam>_color_optical_frame` (one MuJoCo camera renders colour and depth); `<cam>/depth/camera_info` is relayed from the colour one, and `depth/points` comes from `depth_image_proc` as in Gazebo.
+- In MuJoCo and Isaac Sim, `<cam>/aligned_depth_to_color/image_raw` and `<cam>/aligned_depth_to_color/camera_info` (head, hand) are relays of the raw depth and of the colour `camera_info`, named as the RealSense driver names aligned depth on the real robot: both simulators render depth from the colour camera, so raw depth is already on the colour pixel grid. Gazebo does not publish them.
 - The lidar is a `mujoco.plugin.lidar` sensor exported from the Gazebo lidar geometry (640 rays, ±2.487 rad, 0.1-10 m, 10 Hz); misses are `-1`.
 - The hand camera renders 848×480 like the real D405; Gazebo and Isaac publish it at 5 Hz, MuJoCo's CameraPlugin has one rate for all cameras (10 Hz).
 

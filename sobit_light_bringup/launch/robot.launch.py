@@ -637,6 +637,25 @@ def launch_gz(context, *args, **kwargs):
         output='log',
     ) for cam, _ in depth_cams}
 
+    # Isaac Sim and MuJoCo render depth from the colour camera, so raw depth is already on the colour pixel grid
+    # (and carries the colour frame): relay it under the name the RealSense driver gives aligned depth
+    # (align_depth.enable on the real robot), with the colour camera_info.
+    aligned_depth_relays = {cam: [Node(
+        package='topic_tools',
+        executable='relay',
+        name=f'{cam}_aligned_depth_{what}_relay',
+        namespace=robot_name,
+        parameters=[{
+            'use_sim_time': True,
+            'input_topic':  f'/{robot_name}/{cam}/{src}',
+            'output_topic': f'/{robot_name}/{cam}/aligned_depth_to_color/{dst}',
+        }],
+        output='log',
+    ) for what, src, dst in (('image', 'depth/image_rect_raw', 'image_raw'),
+                             ('info', 'color/camera_info', 'camera_info'))]
+        for cam, color_on in (('head_camera', enable_head_cam_color), ('hand_camera', enable_hand_cam_color))
+        if color_on == 'True'}
+
     # Republish raw sim images as compressed for each camera
     # Base cameras have no /color/ segment in their topic, unlike head/hand.
     color_compressed_nodes = []
@@ -689,6 +708,7 @@ def launch_gz(context, *args, **kwargs):
         for cam, enabled in depth_cams:
             if enabled == 'True':
                 nodes.append(depth_compressed_nodes[cam])
+                nodes += aligned_depth_relays.get(cam, [])
     elif simulator == 'mujoco':
         # Serialize startup so control_node doesn't race robot_state_publisher
         # for 'robot_description' and spawners don't pile up.
@@ -711,6 +731,7 @@ def launch_gz(context, *args, **kwargs):
         for cam, enabled in depth_cams:
             if enabled == 'True':
                 nodes += [mujoco_depth_info_relays[cam], point_cloud_nodes[cam], depth_compressed_nodes[cam]]
+                nodes += aligned_depth_relays.get(cam, [])
         nodes += color_compressed_nodes
     else:
         nodes.append(joint_state_broadcaster)
