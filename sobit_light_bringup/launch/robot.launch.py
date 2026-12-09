@@ -132,8 +132,9 @@ def generate_launch_description():
     ])
 
 
-def _bool_str(val):
-    return 'True' if val.lower() in ('true', '1', 'yes') else 'False'
+def _bool(val):
+    """Normalize CLI true/True/1 → True, false/False/0 → False."""
+    return val.lower() in ('true', '1', 'yes')
 
 
 def launch_gz(context, *args, **kwargs):
@@ -144,30 +145,30 @@ def launch_gz(context, *args, **kwargs):
     robot_coords_z = LaunchConfiguration('robot_coords_z').perform(context)
     robot_coords_Y = LaunchConfiguration('robot_coords_Y').perform(context)
 
-    enable_mobile_base = _bool_str(LaunchConfiguration('enable_mobile_base').perform(context))
-    enable_head        = _bool_str(LaunchConfiguration('enable_head').perform(context))
-    enable_arm         = _bool_str(LaunchConfiguration('enable_arm').perform(context))
-    enable_hand        = _bool_str(LaunchConfiguration('enable_hand').perform(context))
+    enable_mobile_base = _bool(LaunchConfiguration('enable_mobile_base').perform(context))
+    enable_head        = _bool(LaunchConfiguration('enable_head').perform(context))
+    enable_arm         = _bool(LaunchConfiguration('enable_arm').perform(context))
+    enable_hand        = _bool(LaunchConfiguration('enable_hand').perform(context))
 
-    enable_front_cam_color = _bool_str(LaunchConfiguration('enable_front_cam_color').perform(context))
-    enable_back_cam_color  = _bool_str(LaunchConfiguration('enable_back_cam_color').perform(context))
-    enable_head_cam_color  = _bool_str(LaunchConfiguration('enable_head_cam_color').perform(context))
-    enable_head_cam_depth  = _bool_str(LaunchConfiguration('enable_head_cam_depth').perform(context))
-    enable_hand_cam_color  = _bool_str(LaunchConfiguration('enable_hand_cam_color').perform(context))
-    enable_hand_cam_depth  = _bool_str(LaunchConfiguration('enable_hand_cam_depth').perform(context))
-    enable_lidar           = _bool_str(LaunchConfiguration('enable_lidar').perform(context))
-    enable_imu             = _bool_str(LaunchConfiguration('enable_imu').perform(context))
+    enable_front_cam_color = _bool(LaunchConfiguration('enable_front_cam_color').perform(context))
+    enable_back_cam_color  = _bool(LaunchConfiguration('enable_back_cam_color').perform(context))
+    enable_head_cam_color  = _bool(LaunchConfiguration('enable_head_cam_color').perform(context))
+    enable_head_cam_depth  = _bool(LaunchConfiguration('enable_head_cam_depth').perform(context))
+    enable_hand_cam_color  = _bool(LaunchConfiguration('enable_hand_cam_color').perform(context))
+    enable_hand_cam_depth  = _bool(LaunchConfiguration('enable_hand_cam_depth').perform(context))
+    enable_lidar           = _bool(LaunchConfiguration('enable_lidar').perform(context))
+    enable_imu             = _bool(LaunchConfiguration('enable_imu').perform(context))
     simulator                 = LaunchConfiguration('simulator').perform(context).strip().lower()
     mujoco_model              = LaunchConfiguration('mujoco_model').perform(context)
-    mujoco_headless           = _bool_str(LaunchConfiguration('mujoco_headless').perform(context))
+    mujoco_headless           = _bool(LaunchConfiguration('mujoco_headless').perform(context))
 
 
-    enable_tf_prefix = _bool_str(LaunchConfiguration('enable_tf_prefix').perform(context)) == 'True'
+    enable_tf_prefix = _bool(LaunchConfiguration('enable_tf_prefix').perform(context))
     tf_prefix = robot_name + '/' if enable_tf_prefix else ''
 
-    enable_moveit   = _bool_str(LaunchConfiguration('enable_moveit').perform(context))
-    enable_teleop   = _bool_str(LaunchConfiguration('enable_teleop').perform(context))
-    enable_moveit_rviz = _bool_str(LaunchConfiguration('enable_moveit_rviz').perform(context))
+    enable_moveit   = _bool(LaunchConfiguration('enable_moveit').perform(context))
+    enable_teleop   = _bool(LaunchConfiguration('enable_teleop').perform(context))
+    enable_moveit_rviz = _bool(LaunchConfiguration('enable_moveit_rviz').perform(context))
 
     # enable_gz was a second way to pick Gazebo or real hardware; an unknown launch argument is silently ignored,
     # so fail instead of starting something the caller did not ask for
@@ -200,22 +201,22 @@ def launch_gz(context, *args, **kwargs):
     )
     xacro_mappings = {
             'robot_name'                : robot_name,
-            'enable_mobile_base'        : enable_mobile_base,
-            'enable_head'               : enable_head,
-            'enable_arm'                : enable_arm,
-            'enable_hand'               : enable_hand,
+            'enable_mobile_base'        : 'True' if enable_mobile_base else 'False',
+            'enable_head'               : 'True' if enable_head else 'False',
+            'enable_arm'                : 'True' if enable_arm else 'False',
+            'enable_hand'               : 'True' if enable_hand else 'False',
             'enable_gz'                 : 'True' if enable_gz else 'False',
             'enable_mujoco'             : 'True' if simulator == 'mujoco' else 'False',
             'mujoco_model'              : mujoco_model,
-            'mujoco_headless'           : mujoco_headless.lower(),
-            'enable_front_cam_color' : enable_front_cam_color,
-            'enable_back_cam_color'  : enable_back_cam_color,
-            'enable_head_cam_color'  : enable_head_cam_color,
-            'enable_head_cam_depth'  : enable_head_cam_depth,
-            'enable_hand_cam_color'  : enable_hand_cam_color,
-            'enable_hand_cam_depth'  : enable_hand_cam_depth,
-            'enable_lidar'           : enable_lidar,
-            'enable_imu'             : enable_imu,
+            'mujoco_headless'           : 'true' if mujoco_headless else 'false',
+            'enable_front_cam_color' : 'True' if enable_front_cam_color else 'False',
+            'enable_back_cam_color'  : 'True' if enable_back_cam_color else 'False',
+            'enable_head_cam_color'  : 'True' if enable_head_cam_color else 'False',
+            'enable_head_cam_depth'  : 'True' if enable_head_cam_depth else 'False',
+            'enable_hand_cam_color'  : 'True' if enable_hand_cam_color else 'False',
+            'enable_hand_cam_depth'  : 'True' if enable_hand_cam_depth else 'False',
+            'enable_lidar'           : 'True' if enable_lidar else 'False',
+            'enable_imu'             : 'True' if enable_imu else 'False',
             'enable_tf_prefix'          : 'True' if enable_tf_prefix else 'False',
             'dxl_sl_port'               : dxl_sl_port,
         }
@@ -300,12 +301,12 @@ def launch_gz(context, *args, **kwargs):
                     mujoco_plugins_config,
                     robot_name,
                     {
-                        'head_camera':  'True' in (enable_head_cam_color, enable_head_cam_depth),
-                        'hand_camera':  'True' in (enable_hand_cam_color, enable_hand_cam_depth),
-                        'camera_front': enable_front_cam_color == 'True',
-                        'camera_rear':  enable_back_cam_color == 'True',
+                        'head_camera':  (enable_head_cam_color or enable_head_cam_depth),
+                        'hand_camera':  (enable_hand_cam_color or enable_hand_cam_depth),
+                        'camera_front': enable_front_cam_color,
+                        'camera_rear':  enable_back_cam_color,
                     },
-                    enable_lidar == 'True',
+                    enable_lidar,
                     tf_prefix),
             ],
             remappings=[
@@ -318,7 +319,7 @@ def launch_gz(context, *args, **kwargs):
     controllers = []
     nodes = []
 
-    if enable_head == 'True':
+    if enable_head:
         head_position_controller = Node(
             package='controller_manager',
             executable='spawner',
@@ -331,7 +332,7 @@ def launch_gz(context, *args, **kwargs):
         )
         controllers.append(head_position_controller)
 
-    if enable_arm == 'True':
+    if enable_arm:
         arm_position_controller = Node(
             package='controller_manager',
             executable='spawner',
@@ -344,7 +345,7 @@ def launch_gz(context, *args, **kwargs):
         )
         controllers.append(arm_position_controller)
 
-    if enable_hand == 'True':
+    if enable_hand:
         hand_position_controller = Node(
             package='controller_manager',
             executable='spawner',
@@ -358,7 +359,7 @@ def launch_gz(context, *args, **kwargs):
         controllers.append(hand_position_controller)
         
 
-    if enable_mobile_base == 'True' and is_sim:
+    if enable_mobile_base and is_sim:
         wheel_controller_args = [
             'wheel_controller',
             '-c', 'controller_manager', '--activate', *spawner_timeout
@@ -486,20 +487,20 @@ def launch_gz(context, *args, **kwargs):
         launch_arguments={
             'robot_name'         : robot_name,
             'use_sim_time'       : 'true' if is_sim else 'false',
-            'use_rviz'           : 'true' if enable_moveit_rviz == 'True' else 'false',
-            'enable_teleop'      : enable_teleop,
+            'use_rviz'           : 'true' if enable_moveit_rviz else 'false',
+            'enable_teleop'      : 'True' if enable_teleop else 'False',
             # Module switches -> SRDF xacro args.
-            'enable_mobile_base' : enable_mobile_base,
-            'enable_arm'         : enable_arm,
-            'enable_hand'        : enable_hand,
-            'enable_head'        : enable_head,
+            'enable_mobile_base' : 'True' if enable_mobile_base else 'False',
+            'enable_arm'         : 'True' if enable_arm else 'False',
+            'enable_hand'        : 'True' if enable_hand else 'False',
+            'enable_head'        : 'True' if enable_head else 'False',
             'enable_tf_prefix'   : 'true' if enable_tf_prefix else 'false',
         }.items(),
     )
 
     if simulator == 'none':
         # Real cameras: a driver per camera with its color or depth stream enabled (as on sobit_home)
-        if 'True' in (enable_head_cam_color, enable_head_cam_depth):
+        if (enable_head_cam_color or enable_head_cam_depth):
             rs_head_launch = IncludeLaunchDescription(
                 PythonLaunchDescriptionSource([
                     PathJoinSubstitution([
@@ -518,7 +519,7 @@ def launch_gz(context, *args, **kwargs):
             )
             nodes.append(GroupAction([*realsense_remaps(robot_name, 'head_camera'), rs_head_launch]))
 
-        if 'True' in (enable_hand_cam_color, enable_hand_cam_depth):
+        if (enable_hand_cam_color or enable_hand_cam_depth):
             rs_hand_launch = IncludeLaunchDescription(
                 PythonLaunchDescriptionSource([
                     PathJoinSubstitution([
@@ -550,7 +551,7 @@ def launch_gz(context, *args, **kwargs):
                                         (enable_hand_cam_color, ('hand_camera/camera_info', 'hand_camera/color')),
                                         (enable_lidar, ('lidar/scan', 'lidar/scan/points')),
                                         (enable_imu, ('imu',)))
-                     if on == 'True'
+                     if on
                      for topic in topics
                      for kind, gz_kind in [{'camera_info': ('CameraInfo', 'CameraInfo'), 'color': ('Image', 'Image'),
                                             'scan': ('LaserScan', 'LaserScan'), 'points': ('PointCloud2', 'PointCloudPacked'),
@@ -667,7 +668,7 @@ def launch_gz(context, *args, **kwargs):
     # (align_depth.enable), for consumers that look depth up at a colour pixel; as on SOBIT HOME and SOBIT PRO.
     aligned_cams = [cam for cam, color_on, depth_on in (('head_camera', enable_head_cam_color, enable_head_cam_depth),
                                                         ('hand_camera', enable_hand_cam_color, enable_hand_cam_depth))
-                    if color_on == 'True' and depth_on == 'True']
+                    if color_on and depth_on]
 
     # Gazebo renders depth from its own sensor (the D435's depth imager sits 15 mm from the colour one): a
     # depth_image_proc register node reprojects it with TF depth -> colour, stamped like the colour image.
@@ -745,7 +746,7 @@ def launch_gz(context, *args, **kwargs):
         ('front_camera', enable_front_cam_color, f'/{robot_name}/front_camera/image_raw'),
         ('back_camera', enable_back_cam_color, f'/{robot_name}/back_camera/image_raw'),
     ]:
-        if enabled == 'True':
+        if enabled:
             out_topic = f'{in_topic}/compressed'
             color_compressed_nodes.append(Node(
                 package='image_transport',
@@ -775,7 +776,7 @@ def launch_gz(context, *args, **kwargs):
         nodes.append(delayed_controllers)
 
         for cam, enabled in depth_cams:
-            if enabled == 'True':
+            if enabled:
                 nodes += [gz_bridge_depth_nodes[cam], point_cloud_nodes[cam], sim_depth_converters[cam]]
         nodes += [gz_aligned_depth_node(cam) for cam in aligned_cams]
         nodes += color_compressed_nodes
@@ -787,7 +788,7 @@ def launch_gz(context, *args, **kwargs):
         nodes.append(delayed_odom_remap_node)
         nodes.append(delayed_controllers)
         for cam, enabled in depth_cams:
-            if enabled == 'True':
+            if enabled:
                 nodes.append(sim_depth_converters[cam])
         for cam in aligned_cams:
             nodes += rendered_aligned_depth_nodes(cam)
@@ -811,7 +812,7 @@ def launch_gz(context, *args, **kwargs):
         nodes.append(delayed_controllers)
         # MuJoCo publishes float depth only: 16UC1 depth, points and compressedDepth come from the ROS side
         for cam, enabled in depth_cams:
-            if enabled == 'True':
+            if enabled:
                 nodes += [mujoco_depth_info_relays[cam], point_cloud_nodes[cam], sim_depth_converters[cam]]
         for cam in aligned_cams:
             nodes += rendered_aligned_depth_nodes(cam)
@@ -824,7 +825,7 @@ def launch_gz(context, *args, **kwargs):
     nodes.append(robot_state_publisher_node)
     nodes.append(action_server_launch)
 
-    if enable_moveit == 'True':
+    if enable_moveit:
         nodes.append(moveit_launch)
 
 
