@@ -14,6 +14,21 @@ import xacro
 import yaml
 
 
+def sim_depth_float_topic(raw_topic):
+    """Where a simulator publishes its 32FC1 depth (metres): depth/image_rect_raw -> depth/image_rect_float.
+    sobits_sim_worlds' sim_depth_to_mm republishes it as 16UC1 millimetres on the descriptor's raw topic, the encoding
+    of the real drivers (and the descriptor's). Topics without _raw (the Kachaka cameras' depth_unused) stay as they
+    are."""
+    return raw_topic.replace('_raw', '_float')
+
+
+def _descriptor_depth_ranges(robot_id):
+    """{camera: (min_m, max_m)} of the robot descriptor's depth streams with a range_m"""
+    from sobits_robot_descriptor import load
+    return {cam.name: tuple(cam.depth.range_m) for cam in load(robot_id).cameras
+            if cam.depth and cam.depth.range_m}
+
+
 def _mujoco_plugin_params(path, robot_name, cameras_on, enable_lidar, frame_prefix):
     """mujoco_plugins.yaml with the enable_* flags applied: the CameraPlugin renders every MJCF
     camera, so disabled ones are only polled; the lidar plugin is dropped without the lidar."""
@@ -28,6 +43,9 @@ def _mujoco_plugin_params(path, robot_name, cameras_on, enable_lidar, frame_pref
         for sensor in label.values():
             if isinstance(sensor, dict):
                 sensor['frame_name'] = frame_prefix + sensor['frame_name']
+                # The plugin renders 32FC1 depth: to the float topic, converted to the descriptor's raw topic
+                if 'depth_topic' in sensor:
+                    sensor['depth_topic'] = sim_depth_float_topic(sensor['depth_topic'])
                 # Relative topics would land under /<robot_name>/<label>/
                 for key in [k for k in sensor if k.endswith('topic')]:
                     sensor[key] = f'/{robot_name}/{sensor[key]}'
@@ -567,14 +585,14 @@ def launch_gz(context, *args, **kwargs):
             f"/{robot_name}/{cam}/camera_info" + "@sensor_msgs/msg/CameraInfo" + "[gz.msgs.CameraInfo",
         ],
         remappings=[
-            (f"/{robot_name}/{cam}/depth", f"/{robot_name}/{cam}/depth/image_rect_raw"),
+            (f"/{robot_name}/{cam}/depth", f"/{robot_name}/{cam}/depth/image_rect_float"),
             (f"/{robot_name}/{cam}/camera_info", f"/{robot_name}/{cam}/depth/camera_info"),
         ],
         parameters=[{
             'use_sim_time': True,
             'override_frame_id': f'{tf_prefix}{cam}_depth_optical_frame',
-            f'qos_overrides./{robot_name}/{cam}/depth/image_rect_raw.publisher.reliability': 'best_effort',
-            f'qos_overrides./{robot_name}/{cam}/depth/image_rect_raw.publisher.depth': 1,
+            f'qos_overrides./{robot_name}/{cam}/depth/image_rect_float.publisher.reliability': 'best_effort',
+            f'qos_overrides./{robot_name}/{cam}/depth/image_rect_float.publisher.depth': 1,
             f'qos_overrides./{robot_name}/{cam}/depth/camera_info.publisher.reliability': 'best_effort',
             f'qos_overrides./{robot_name}/{cam}/depth/camera_info.publisher.depth': 1,
         }],
@@ -601,26 +619,27 @@ def launch_gz(context, *args, **kwargs):
         output='screen'
     ) for cam, _ in depth_cams}
 
-    depth_compressed_nodes = {cam: Node(
-        package='image_transport',
-        executable='republish',
-        name=f'{cam}_depth_compressed_republisher',
+    # Every simulator renders 32FC1 depth in metres on depth/image_rect_float; sobits_sim_worlds' sim_depth_to_mm
+    # republishes it on depth/image_rect_raw as the real RealSense driver publishes it, 16UC1 mm with 0 outside the
+    # camera's range (the simulators cannot clip depth per camera without clipping colour too), for the point cloud
+    # and compressedDepth (its own image_transport publisher; lossless PNG for 16UC1).
+    depth_ranges = _descriptor_depth_ranges('sobit_light') if is_sim else {}
+    sim_depth_converters = {cam: Node(
+        package='sobits_sim_worlds',
+        executable='sim_depth_to_mm_node',
+        name=f'{cam}_depth_to_mm',
         namespace=robot_name,
         remappings=[
-            ('in',                  f'/{robot_name}/{cam}/depth/image_rect_raw'),
-            ('out/compressedDepth', f'/{robot_name}/{cam}/depth/image_rect_raw/compressedDepth'),
+            ('depth_float', f'/{robot_name}/{cam}/depth/image_rect_float'),
+            ('depth',       f'/{robot_name}/{cam}/depth/image_rect_raw'),
         ],
         parameters=[{
-            # image_transport 5.x ignores positional transports; an empty out_transport loads every plugin (out, out/theora, ...)
-            'in_transport': 'raw',
-            'out_transport': 'compressedDepth',
             'use_sim_time': True,
-            f'qos_overrides./{robot_name}/{cam}/depth/image_rect_raw.subscription.reliability': 'best_effort',
-            f'qos_overrides./{robot_name}/{cam}/depth/image_rect_raw/compressedDepth.publisher.reliability': 'best_effort',
-            f'qos_overrides./{robot_name}/{cam}/depth/image_rect_raw/compressedDepth.publisher.depth': 1,
+            'min_m': float(depth_ranges[cam][0]),
+            'max_m': float(depth_ranges[cam][1]),
         }],
         output='log'
-    ) for cam, _ in depth_cams}
+    ) for cam, _ in depth_cams} if is_sim else {}
 
     # MuJoCo's CameraPlugin has one camera_info (color); depth_image_proc needs depth/camera_info
     mujoco_depth_info_relays = {cam: Node(
@@ -676,7 +695,7 @@ def launch_gz(context, *args, **kwargs):
 
         for cam, enabled in depth_cams:
             if enabled == 'True':
-                nodes += [gz_bridge_depth_nodes[cam], point_cloud_nodes[cam], depth_compressed_nodes[cam]]
+                nodes += [gz_bridge_depth_nodes[cam], point_cloud_nodes[cam], sim_depth_converters[cam]]
         nodes += color_compressed_nodes
     elif simulator == 'isaac':
         # The robot USD's OmniGraphs publish cameras (H.264 included), depth points, the lidar, /clock
@@ -687,7 +706,7 @@ def launch_gz(context, *args, **kwargs):
         nodes.append(delayed_controllers)
         for cam, enabled in depth_cams:
             if enabled == 'True':
-                nodes.append(depth_compressed_nodes[cam])
+                nodes.append(sim_depth_converters[cam])
     elif simulator == 'mujoco':
         # Serialize startup so control_node doesn't race robot_state_publisher
         # for 'robot_description' and spawners don't pile up.
@@ -706,10 +725,10 @@ def launch_gz(context, *args, **kwargs):
         nodes.append(delayed_vel_remap_node)
         nodes.append(delayed_odom_remap_node)
         nodes.append(delayed_controllers)
-        # MuJoCo publishes raw depth only: points + compressedDepth come from the ROS side
+        # MuJoCo publishes float depth only: 16UC1 depth, points and compressedDepth come from the ROS side
         for cam, enabled in depth_cams:
             if enabled == 'True':
-                nodes += [mujoco_depth_info_relays[cam], point_cloud_nodes[cam], depth_compressed_nodes[cam]]
+                nodes += [mujoco_depth_info_relays[cam], point_cloud_nodes[cam], sim_depth_converters[cam]]
         nodes += color_compressed_nodes
     else:
         nodes.append(joint_state_broadcaster)

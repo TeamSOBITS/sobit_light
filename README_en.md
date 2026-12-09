@@ -394,7 +394,7 @@ Ctrl-C on the launch leaves Isaac running (and playing). Launching again reloads
 | `spawn_only` | `false` | Do not load the world; use the one already open in the Isaac GUI. |
 | `wait_timeout` | `120` | Seconds to wait for the runner's services. |
 
-`robot.launch.py` takes a `simulator` argument (`none`, `gz`, `isaac` or `mujoco`; empty derives it from `enable_gz`). With `isaac` the spawners wait up to 120 s for the `controller_manager` inside the robot USD; Isaac publishes the cameras (colour `compressed` is H.264), depth points, the lidar and `/clock` itself, so only the `compressedDepth` republishers, the cmd_vel/odometry relays, the action servers and MoveIt run on the ROS side.
+`robot.launch.py` takes a `simulator` argument (`none`, `gz`, `isaac` or `mujoco`; empty derives it from `enable_gz`). With `isaac` the spawners wait up to 120 s for the `controller_manager` inside the robot USD; Isaac publishes the cameras (colour `compressed` is H.264), depth points, the lidar and `/clock` itself, so only the depth converters (16UC1, with `compressedDepth`), the cmd_vel/odometry relays, the action servers and MoveIt run on the ROS side.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -420,7 +420,7 @@ The URDF switches the `ros2_control` block to `MujocoSystemInterface` (`enable_m
 
 - No IMU: MuJoCo publishes no `imu` topic.
 - `mujoco/ground_truth` (`nav_msgs/Odometry`, frame `odom`): pose and twist of the base free joint straight from the physics, next to the wheel odometry.
-- `<cam>/depth/image_rect_raw` is `32FC1` metres and framed in `<cam>_color_optical_frame` (one MuJoCo camera renders colour and depth); `<cam>/depth/camera_info` is relayed from the colour one, and `depth/points` comes from `depth_image_proc` as in Gazebo.
+- `<cam>/depth/image_rect_raw` is `16UC1` millimetres like the real driver, framed in `<cam>_color_optical_frame` (one MuJoCo camera renders colour and depth): MuJoCo renders `32FC1` metres on `depth/image_rect_float` and `sim_depth_to_mm` (`sobits_sim_worlds`) republishes it with 0 outside the camera's depth range as the real camera gives (`range_m` of the descriptor; Gazebo and Isaac do the same), so `compressedDepth` is lossless; `<cam>/depth/camera_info` is relayed from the colour one, and `depth/points` comes from `depth_image_proc` as in Gazebo.
 - The lidar is a `mujoco.plugin.lidar` sensor exported from the Gazebo lidar geometry (640 rays, ±2.487 rad, 0.1-10 m, 10 Hz); misses are `-1`.
 - The hand camera renders 848×480 like the real D405; Gazebo and Isaac publish it at 5 Hz, MuJoCo's CameraPlugin has one rate for all cameras (10 Hz).
 

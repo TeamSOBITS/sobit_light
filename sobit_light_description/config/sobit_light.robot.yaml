@@ -60,6 +60,9 @@ mobile_base:
       wheel_radius: 0.045
       wheel_separation: 0.200
 
+# Depth is 16UC1 mm everywhere: the simulators render 32FC1 m on depth/image_rect_float and robot.launch.py's
+# sim_depth_to_mm (sobits_sim_worlds) republishes it on the raw_topic below, 0 outside range_m as a real camera gives
+# (urdf2usd_ros config/sobit_light.yaml points Isaac there).
 sensors:
   cameras:
     - name: head_camera
