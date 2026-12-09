@@ -173,8 +173,9 @@ def launch_gz(context, *args, **kwargs):
         exit(1)
     enable_gz = simulator == 'gz'
     is_sim = simulator in ('gz', 'isaac', 'mujoco')
-    # Isaac's controller_manager lives in the robot USD and only appears once the sim plays
-    spawner_timeout = ['--controller-manager-timeout', '120'] if simulator == 'isaac' else []
+    # Isaac's controller_manager lives in the robot USD and only appears once the sim plays;
+    # the first switch can land before sim time ticks (Isaac 6.2), so give it a longer window
+    spawner_timeout = ['--controller-manager-timeout', '120', '--switch-timeout', '30'] if simulator == 'isaac' else []
 
     # Find Dynamixel Port name from DXL_LOWER_PORT/DXL_UPPER_PORT environment variable
     dxl_sl_port = ''
