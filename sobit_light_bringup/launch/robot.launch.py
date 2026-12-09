@@ -68,12 +68,9 @@ def generate_launch_description():
     arg_enable_arm         = DeclareLaunchArgument('enable_arm', default_value='True')
     arg_enable_hand        = DeclareLaunchArgument('enable_hand', default_value='True')
 
-    arg_enable_gz                 = DeclareLaunchArgument(
-        'enable_gz', default_value='True',
-        description='Gazebo (True) or real hardware (False). Superseded by simulator when that is set.')
     arg_simulator                 = DeclareLaunchArgument(
-        'simulator', default_value='',
-        description="'' (derive from enable_gz) | none (real hardware) | gz | isaac (started externally) | mujoco")
+        'simulator', default_value='gz',
+        description="none (real hardware) | gz | isaac (started externally) | mujoco")
     arg_mujoco_model              = DeclareLaunchArgument(
         'mujoco_model', default_value='',
         description='simulator:=mujoco only: absolute path of the MJCF scene (world + robot)')
@@ -107,7 +104,6 @@ def generate_launch_description():
         arg_enable_head,
         arg_enable_arm,
         arg_enable_hand,
-        arg_enable_gz,
         arg_simulator,
         arg_mujoco_model,
         arg_mujoco_headless,
@@ -144,7 +140,6 @@ def launch_gz(context, *args, **kwargs):
     enable_arm         = _bool_str(LaunchConfiguration('enable_arm').perform(context))
     enable_hand        = _bool_str(LaunchConfiguration('enable_hand').perform(context))
 
-    enable_gz                 = _bool_str(LaunchConfiguration('enable_gz').perform(context))
     enable_front_cam_color = _bool_str(LaunchConfiguration('enable_front_cam_color').perform(context))
     enable_back_cam_color  = _bool_str(LaunchConfiguration('enable_back_cam_color').perform(context))
     enable_head_cam_color  = _bool_str(LaunchConfiguration('enable_head_cam_color').perform(context))
@@ -165,15 +160,18 @@ def launch_gz(context, *args, **kwargs):
     enable_teleop   = _bool_str(LaunchConfiguration('enable_teleop').perform(context))
     enable_moveit_rviz = _bool_str(LaunchConfiguration('enable_moveit_rviz').perform(context))
 
-    if not simulator:
-        simulator = 'gz' if enable_gz == 'True' else 'none'
-    elif simulator not in ('none', 'gz', 'isaac', 'mujoco'):
+    # enable_gz was a second way to pick Gazebo or real hardware; an unknown launch argument is silently ignored,
+    # so fail instead of starting something the caller did not ask for
+    if 'enable_gz' in context.launch_configurations:
+        print("enable_gz was removed: use simulator:=none (real hardware), gz, isaac or mujoco.")
+        exit(1)
+    if simulator not in ('none', 'gz', 'isaac', 'mujoco'):
         print(f"Unknown simulator '{simulator}'. Use 'none', 'gz', 'isaac' or 'mujoco'.")
         exit(1)
     if simulator == 'mujoco' and not os.path.isfile(mujoco_model):
         print(f"simulator:=mujoco needs mujoco_model:=<scene.xml>; '{mujoco_model}' does not exist.")
         exit(1)
-    enable_gz = 'True' if simulator == 'gz' else 'False'
+    enable_gz = simulator == 'gz'
     is_sim = simulator in ('gz', 'isaac', 'mujoco')
     # Isaac's controller_manager lives in the robot USD and only appears once the sim plays
     spawner_timeout = ['--controller-manager-timeout', '120'] if simulator == 'isaac' else []
@@ -196,7 +194,7 @@ def launch_gz(context, *args, **kwargs):
             'enable_head'               : enable_head,
             'enable_arm'                : enable_arm,
             'enable_hand'               : enable_hand,
-            'enable_gz'                 : enable_gz,
+            'enable_gz'                 : 'True' if enable_gz else 'False',
             'enable_mujoco'             : 'True' if simulator == 'mujoco' else 'False',
             'mujoco_model'              : mujoco_model,
             'mujoco_headless'           : mujoco_headless.lower(),
@@ -463,7 +461,7 @@ def launch_gz(context, *args, **kwargs):
         ]),
         launch_arguments={
             'robot_name': robot_name,
-            'enable_gz': 'True' if is_sim else 'False',
+            'use_sim_time': 'True' if is_sim else 'False',
         }.items(),
     )
 
@@ -558,7 +556,7 @@ def launch_gz(context, *args, **kwargs):
                     ("/" + robot_name + "/base_back_camera/color", "/" + robot_name + "/back_camera/image_raw"),
                 ],
         parameters=[{
-            'use_sim_time': True if enable_gz == 'True' else False,
+            'use_sim_time': is_sim,
             f'qos_overrides./{robot_name}/head_camera/color/image_raw.publisher.reliability': 'best_effort',
             f'qos_overrides./{robot_name}/head_camera/color/image_raw.publisher.depth': 1,
             f'qos_overrides./{robot_name}/hand_camera/color/image_raw.publisher.reliability': 'best_effort',

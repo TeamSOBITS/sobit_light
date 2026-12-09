@@ -88,7 +88,7 @@ def _launch_setup(context, *args, **kwargs):
         return 'True' if value.lower() in ('true', '1', 'yes') else 'False'
 
     # enable_gz picks the gz plugin blocks; it tracks use_sim_time, which the
-    # bringup already derives from enable_gz.
+    # bringup derives from its simulator argument.
     urdf_mappings = {k: _py_bool(v) for k, v in module_mappings.items()}
     urdf_mappings.update(
         robot_name=robot_name_str,

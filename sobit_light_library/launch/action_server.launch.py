@@ -8,18 +8,21 @@ from launch.substitutions import LaunchConfiguration
 
 def generate_launch_description():
     arg_robot_name = DeclareLaunchArgument('robot_name', default_value='sobit_light')
-    arg_enable_gz = DeclareLaunchArgument('enable_gz', default_value='True')
+    arg_use_sim_time = DeclareLaunchArgument('use_sim_time', default_value='true')
 
     return LaunchDescription([
         arg_robot_name,
-        arg_enable_gz,
+        arg_use_sim_time,
         OpaqueFunction(function = launch_gz),
     ])
 
 
 def launch_gz(context, *args, **kwargs):
     robot_name = LaunchConfiguration('robot_name').perform(context)
-    enable_gz = LaunchConfiguration('enable_gz').perform(context)
+    if 'enable_gz' in context.launch_configurations:
+        print("enable_gz was removed: use use_sim_time:=true|false.")
+        exit(1)
+    use_sim_time = LaunchConfiguration('use_sim_time').perform(context).lower() in ('true', '1', 'yes')
 
     pose_config = os.path.join(
         get_package_share_directory("sobit_light_library"),
@@ -33,7 +36,7 @@ def launch_gz(context, *args, **kwargs):
         name="joint_action_server",
         namespace=robot_name,
         parameters=[pose_config,
-            {"use_sim_time": True if enable_gz == 'True' else False},
+            {"use_sim_time": use_sim_time},
         ],
         output="screen",
     )
@@ -44,7 +47,7 @@ def launch_gz(context, *args, **kwargs):
         name="wheel_action_server",
         namespace=robot_name,
         parameters=[
-            {"use_sim_time": True if enable_gz == 'True' else False},
+            {"use_sim_time": use_sim_time},
         ],
         output="screen",
     )

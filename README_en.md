@@ -394,7 +394,7 @@ Ctrl-C on the launch leaves Isaac running (and playing). Launching again reloads
 | `spawn_only` | `false` | Do not load the world; use the one already open in the Isaac GUI. |
 | `wait_timeout` | `120` | Seconds to wait for the runner's services. |
 
-`robot.launch.py` takes a `simulator` argument (`none`, `gz`, `isaac` or `mujoco`; empty derives it from `enable_gz`). With `isaac` the spawners wait up to 120 s for the `controller_manager` inside the robot USD; Isaac publishes the cameras (colour `compressed` is H.264), depth points, the lidar and `/clock` itself, so only the depth converters (16UC1, with `compressedDepth`), the cmd_vel/odometry relays, the action servers and MoveIt run on the ROS side.
+`robot.launch.py` takes a `simulator` argument (`none`, `gz`, `isaac` or `mujoco`; default `gz`; the old `enable_gz` argument is gone and stops the launch if passed). With `isaac` the spawners wait up to 120 s for the `controller_manager` inside the robot USD; Isaac publishes the cameras (colour `compressed` is H.264), depth points, the lidar and `/clock` itself, so only the depth converters (16UC1, with `compressedDepth`), the cmd_vel/odometry relays, the action servers and MoveIt run on the ROS side.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
