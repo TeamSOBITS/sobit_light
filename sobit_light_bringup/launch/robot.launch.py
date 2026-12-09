@@ -663,6 +663,79 @@ def launch_gz(context, *args, **kwargs):
         output='log',
     ) for cam, _ in depth_cams}
 
+    # Depth on the colour pixel grid as <cam>/aligned_depth_to_color, the name the real RealSense driver gives it
+    # (align_depth.enable), for consumers that look depth up at a colour pixel; as on SOBIT HOME and SOBIT PRO.
+    aligned_cams = [cam for cam, color_on, depth_on in (('head_camera', enable_head_cam_color, enable_head_cam_depth),
+                                                        ('hand_camera', enable_hand_cam_color, enable_hand_cam_depth))
+                    if color_on == 'True' and depth_on == 'True']
+
+    # Gazebo renders depth from its own sensor (the D435's depth imager sits 15 mm from the colour one): a
+    # depth_image_proc register node reprojects it with TF depth -> colour, stamped like the colour image.
+    def gz_aligned_depth_node(cam):
+        c = f'/{robot_name}/{cam}/'
+        return Node(
+            package='depth_image_proc',
+            executable='register_node',
+            name=f'{cam}_depth_register',
+            namespace=robot_name,
+            parameters=[{
+                'use_sim_time': True,
+                'use_rgb_timestamp': True,
+                f'qos_overrides.{c}depth/image_raw.subscription.reliability': 'best_effort',
+                f'qos_overrides.{c}depth/camera_info.subscription.reliability': 'best_effort',
+                f'qos_overrides.{c}color/camera_info.subscription.reliability': 'best_effort',
+                f'qos_overrides.{c}aligned_depth_to_color/image_raw.publisher.reliability': 'best_effort',
+                f'qos_overrides.{c}aligned_depth_to_color/image_raw.publisher.depth': 5,
+                f'qos_overrides.{c}aligned_depth_to_color/image_raw/compressedDepth.publisher.reliability': 'best_effort',
+                f'qos_overrides.{c}aligned_depth_to_color/image_raw/compressedDepth.publisher.depth': 5,
+            }],
+            remappings=[
+                ('depth/image_rect',             c + 'depth/image_raw'),
+                ('depth/camera_info',            c + 'depth/camera_info'),
+                ('rgb/camera_info',              c + 'color/camera_info'),
+                ('depth_registered/image_rect',  c + 'aligned_depth_to_color/image_raw'),
+                ('depth_registered/camera_info', c + 'aligned_depth_to_color/camera_info'),
+            ],
+            output='log',
+        )
+
+    # Isaac Sim and MuJoCo render depth from the colour camera, so their depth is already on the colour pixel grid
+    # (and carries the colour frame): a second sim_depth_to_mm on the float render publishes it as the aligned topic
+    # (16UC1 mm, 0 outside the range, with its own compressedDepth like the register node's), and a relay gives it
+    # the colour camera_info.
+    def rendered_aligned_depth_nodes(cam):
+        c = f'/{robot_name}/{cam}/'
+        return [
+            Node(
+                package='sobits_sim_worlds',
+                executable='sim_depth_to_mm_node',
+                name=f'{cam}_aligned_depth_to_mm',
+                namespace=robot_name,
+                remappings=[
+                    ('depth_float', c + 'depth/image_float'),
+                    ('depth',       c + 'aligned_depth_to_color/image_raw'),
+                ],
+                parameters=[{
+                    'use_sim_time': True,
+                    'min_m': float(depth_ranges[cam][0]),
+                    'max_m': float(depth_ranges[cam][1]),
+                }],
+                output='log',
+            ),
+            Node(
+                package='topic_tools',
+                executable='relay',
+                name=f'{cam}_aligned_depth_info_relay',
+                namespace=robot_name,
+                parameters=[{
+                    'use_sim_time': True,
+                    'input_topic':  c + 'color/camera_info',
+                    'output_topic': c + 'aligned_depth_to_color/camera_info',
+                }],
+                output='log',
+            ),
+        ]
+
     # Republish raw sim images as compressed for each camera
     # Base cameras have no /color/ segment in their topic, unlike head/hand.
     color_compressed_nodes = []
@@ -704,6 +777,7 @@ def launch_gz(context, *args, **kwargs):
         for cam, enabled in depth_cams:
             if enabled == 'True':
                 nodes += [gz_bridge_depth_nodes[cam], point_cloud_nodes[cam], sim_depth_converters[cam]]
+        nodes += [gz_aligned_depth_node(cam) for cam in aligned_cams]
         nodes += color_compressed_nodes
     elif simulator == 'isaac':
         # The robot USD's OmniGraphs publish cameras (H.264 included), depth points, the lidar, /clock
@@ -715,6 +789,8 @@ def launch_gz(context, *args, **kwargs):
         for cam, enabled in depth_cams:
             if enabled == 'True':
                 nodes.append(sim_depth_converters[cam])
+        for cam in aligned_cams:
+            nodes += rendered_aligned_depth_nodes(cam)
     elif simulator == 'mujoco':
         # Serialize startup so control_node doesn't race robot_state_publisher
         # for 'robot_description' and spawners don't pile up.
@@ -737,6 +813,8 @@ def launch_gz(context, *args, **kwargs):
         for cam, enabled in depth_cams:
             if enabled == 'True':
                 nodes += [mujoco_depth_info_relays[cam], point_cloud_nodes[cam], sim_depth_converters[cam]]
+        for cam in aligned_cams:
+            nodes += rendered_aligned_depth_nodes(cam)
         nodes += color_compressed_nodes
     else:
         nodes.append(joint_state_broadcaster)
