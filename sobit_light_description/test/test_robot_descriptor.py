@@ -35,7 +35,7 @@ except ImportError:
 
 def _render(overrides):
     """Return URDF xml text for the variant; skip if xacro or kachaka_description is missing."""
-    mappings = {'enable_gz': 'True', 'enable_tf_prefix': 'false', **overrides}
+    mappings = {'simulator': 'gz', 'enable_tf_prefix': 'false', **overrides}
     try:
         import xacro
         return xacro.process_file(str(XACRO), mappings=mappings).toxml()

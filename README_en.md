@@ -416,7 +416,7 @@ At launch, `sobits_sim_worlds.mujoco_scene` merges the world MJCF (`<asset_root>
 
 [mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py) takes the arguments of gz_minimal (spawn pose, module/sensor flags except `enable_imu`, `enable_viz`), plus `world_model` (default `rcjo2026_arena`, or an absolute MJCF path), `world_closed`, `asset_root` (as for Isaac) and `headless`.
 
-The URDF switches the `ros2_control` block to `MujocoSystemInterface` (`enable_mujoco:=true`); its joints drive the MJCF actuators of the same name and `wheel_controller` drives the base as in Gazebo. The camera and lidar plugins take their topics, frames and rate from [mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml); a disabled camera is only rendered on request (`policy: polled`), `enable_lidar:=false` drops the lidar plugin.
+The URDF switches the `ros2_control` block to `MujocoSystemInterface` (`simulator:=mujoco`); its joints drive the MJCF actuators of the same name and `wheel_controller` drives the base as in Gazebo. The camera and lidar plugins take their topics, frames and rate from [mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml); a disabled camera is only rendered on request (`policy: polled`), `enable_lidar:=false` drops the lidar plugin.
 
 **Known differences**:
 

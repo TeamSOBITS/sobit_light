@@ -87,12 +87,11 @@ def _launch_setup(context, *args, **kwargs):
     def _py_bool(value):
         return 'True' if value.lower() in ('true', '1', 'yes') else 'False'
 
-    # enable_gz picks the gz plugin blocks; it tracks use_sim_time, which the
-    # bringup derives from its simulator argument.
+    # simulator picks the ros2_control hardware (and the sim-only URDF details) as in robot.launch.py's URDF
     urdf_mappings = {k: _py_bool(v) for k, v in module_mappings.items()}
     urdf_mappings.update(
         robot_name=robot_name_str,
-        enable_gz=_py_bool(use_sim_time.perform(context)),
+        simulator=LaunchConfiguration('simulator').perform(context),
         enable_tf_prefix='True' if enable_tf_prefix else 'False',
     )
 
@@ -191,6 +190,12 @@ def generate_launch_description():
         default_value='sobit_light',
         description='Robot name used as namespace')
 
+    declare_simulator_cmd = DeclareLaunchArgument(
+        name='simulator',
+        default_value='none',
+        choices=['none', 'gz', 'isaac', 'mujoco'],
+        description="URDF hardware: robot.launch.py's simulator (none = the real robot)")
+
     declare_use_sim_time_cmd = DeclareLaunchArgument(
         name='use_sim_time',
         default_value='true',
@@ -232,6 +237,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         declare_robot_name_cmd,
+        declare_simulator_cmd,
         declare_use_sim_time_cmd,
         declare_use_rviz_cmd,
         declare_enable_teleop_cmd,

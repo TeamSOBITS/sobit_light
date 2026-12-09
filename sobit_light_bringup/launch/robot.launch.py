@@ -181,7 +181,6 @@ def launch_gz(context, *args, **kwargs):
     if simulator == 'mujoco' and not os.path.isfile(mujoco_model):
         print(f"simulator:=mujoco needs mujoco_model:=<scene.xml>; '{mujoco_model}' does not exist.")
         exit(1)
-    enable_gz = simulator == 'gz'
     is_sim = simulator in ('gz', 'isaac', 'mujoco')
     # Isaac's controller_manager lives in the robot USD and only appears once the sim plays;
     # the first switch can land before sim time ticks (Isaac 6.2), so give it a longer window
@@ -205,8 +204,7 @@ def launch_gz(context, *args, **kwargs):
             'enable_head'               : 'True' if enable_head else 'False',
             'enable_arm'                : 'True' if enable_arm else 'False',
             'enable_hand'               : 'True' if enable_hand else 'False',
-            'enable_gz'                 : 'True' if enable_gz else 'False',
-            'enable_mujoco'             : 'True' if simulator == 'mujoco' else 'False',
+            'simulator'                 : simulator,
             'mujoco_model'              : mujoco_model,
             'mujoco_headless'           : 'true' if mujoco_headless else 'false',
             'enable_front_cam_color' : 'True' if enable_front_cam_color else 'False',
@@ -487,6 +485,7 @@ def launch_gz(context, *args, **kwargs):
         launch_arguments={
             'robot_name'         : robot_name,
             'use_sim_time'       : 'true' if is_sim else 'false',
+            'simulator'          : simulator,
             'use_rviz'           : 'true' if enable_moveit_rviz else 'false',
             'enable_teleop'      : 'True' if enable_teleop else 'False',
             # Module switches -> SRDF xacro args.

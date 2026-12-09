@@ -43,7 +43,7 @@ def launch_setup(context, *args, **kwargs):
             'enable_head'        : 'True',
             'enable_arm'         : 'True',
             'enable_hand'        : 'True',
-            'enable_gz'                 : 'True',  # the sensor enable_* args keep their xacro defaults (all on)
+            # simulator and the sensor enable_* args keep their xacro defaults (the real robot, all sensors on)
             'enable_tf_prefix'          : 'True' if enable_tf_prefix else 'False',
             'robot_name' : robot_name,
         }
