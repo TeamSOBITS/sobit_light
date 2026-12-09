@@ -40,8 +40,8 @@ groups:
     joints:
       - hand_joint
 
-# Kachaka base: driven by its own driver. real_controllers.yaml has no wheel
-# controller (gz_controllers.yaml adds wheel_controller for the sim only).
+# Kachaka base: the real robot is driven by the Kachaka driver, so only
+# gz_controllers.yaml has the wheel_controller (diff_drive_controller).
 mobile_base:
   command_topic: manual_control/cmd_vel
   odom_topic: odometry/odometry
@@ -49,8 +49,20 @@ mobile_base:
   has_vel_y: false
   has_vel_z: false
   has_vel_theta: true
-  controllers: []
+  controllers:
+    - name: wheel_drive
+      controller: wheel_controller
+      interface: diff_drive
+      kind: velocity
+      joints: [base_l_drive_wheel_joint, base_r_drive_wheel_joint]
+      left_joints: [base_l_drive_wheel_joint]
+      right_joints: [base_r_drive_wheel_joint]
+      wheel_radius: 0.045
+      wheel_separation: 0.200
 
+# Depth is 16UC1 mm everywhere: the simulators render 32FC1 m on depth/image_rect_float and robot.launch.py's
+# sim_depth_to_mm (sobits_sim_worlds) republishes it on the raw_topic below, 0 outside range_m as a real camera gives
+# (urdf2usd_ros config/sobit_light.yaml points Isaac there).
 sensors:
   cameras:
     - name: head_camera
@@ -62,9 +74,9 @@ sensors:
         raw_topic: head_camera/color/image_raw
         compressed_topic: head_camera/color/image_raw/compressed
         info_topic: head_camera/color/camera_info
-        width: 1280
-        height: 720
-        fps: 10
+        width: 640
+        height: 480
+        fps: 30
       depth:
         frame: head_camera_depth_optical_frame
         raw_topic: head_camera/depth/image_rect_raw
@@ -72,9 +84,9 @@ sensors:
         info_topic: head_camera/depth/camera_info
         points_topic: head_camera/depth/points
         encoding: 16UC1
-        width: 1280
-        height: 720
-        fps: 10
+        width: 640
+        height: 480
+        fps: 15
         range_m: [0.1, 10.0]
 
     - name: hand_camera
@@ -86,9 +98,9 @@ sensors:
         raw_topic: hand_camera/color/image_raw
         compressed_topic: hand_camera/color/image_raw/compressed
         info_topic: hand_camera/color/camera_info
-        width: 640
+        width: 848
         height: 480
-        fps: 10
+        fps: 5
       depth:
         frame: hand_camera_depth_optical_frame
         raw_topic: hand_camera/depth/image_rect_raw
@@ -96,9 +108,9 @@ sensors:
         info_topic: hand_camera/depth/camera_info
         points_topic: hand_camera/depth/points
         encoding: 16UC1
-        width: 640
+        width: 848
         height: 480
-        fps: 10
+        fps: 5
         range_m: [0.1, 10.0]
 
     # The Kachaka base cameras have no optical frame in the URDF, so their
@@ -149,8 +161,6 @@ ee:
       command_frame: arm_target_link
       enable_topic: arm/moveit_track_enabled
 
-# Kachaka joints that no group commands: the wheels and the docking latch.
+# Kachaka joint that nothing commands: the docking latch.
 excluded_joints:
-  - base_l_drive_wheel_joint
-  - base_r_drive_wheel_joint
   - docking_joint

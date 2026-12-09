@@ -2,6 +2,8 @@
 <robot name="hand" xmlns:xacro="http://ros.org/wiki/xacro">
   <xacro:include filename="$(find sobit_light_description)/urdf/hand/hand.transmission.xacro" />
   <xacro:macro name="hand" params="prefix_hand prefix_finger parent">
+    <!-- Gazebo drives the fingers at up to this force: 24 kN squeezed the can out of the hand (DART). -->
+    <xacro:property name="hand_effort" value="${20.0 if gz_on else XM430_W350_TORQUE * HAND_GEAR_RATIO * effort_ratio}" />
 
     <!--  Act 8 - Hand Finger (left) -->
     <joint name="${prefix_hand}_joint" type="prismatic">
@@ -10,7 +12,7 @@
       <child link="${prefix_hand}_link"/>
       <origin xyz="0.059 0.05498805 0.0" rpy="0 0 0"/>
       <axis xyz="0 1 0"/>
-      <limit velocity="${XM430_W350_VELOCITY / HAND_GEAR_RATIO}" effort="${XM430_W350_TORQUE * HAND_GEAR_RATIO * effort_ratio}" lower="-0.01791787" upper="0.02901195" />
+      <limit velocity="${XM430_W350_VELOCITY / HAND_GEAR_RATIO}" effort="${hand_effort}" lower="-0.01791787" upper="0.02901195" />
     </joint>
 
     <!--  Act 8 - Hand Finger (left) -->
@@ -45,7 +47,7 @@
       <child link="${prefix_hand}_sub_link"/>
       <origin xyz="0.059 -0.05498805 0.0" rpy="0 0 0"/>
       <axis xyz="0 -1 0"/>
-      <limit velocity="${XM430_W350_VELOCITY / HAND_GEAR_RATIO}" effort="${XM430_W350_TORQUE * HAND_GEAR_RATIO * effort_ratio}" lower="-0.01791787" upper="0.02901195" />
+      <limit velocity="${XM430_W350_VELOCITY / HAND_GEAR_RATIO}" effort="${hand_effort}" lower="-0.01791787" upper="0.02901195" />
       <mimic joint="${prefix_hand}_joint" multiplier="1"/>
     </joint>
 
@@ -149,15 +151,9 @@
     </joint>
 
     <!-- Link - End Effector -->
+    <!-- No visual: a red 1 cm marker between the fingertips showed in every hand-camera frame
+         in the simulators (RViz shows the TCP as a TF frame) -->
     <link name="${prefix_hand}_end_effector_link">
-      <visual>
-        <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
-        <geometry>
-          <box size="0.01 0.01 0.01" />
-        </geometry>
-        <material name="red"/>
-      </visual>
-
       <inertial>
         <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
         <mass value="0.0001" />

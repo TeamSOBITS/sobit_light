@@ -38,20 +38,27 @@
 
   <!-- Add variables -->
   <xacro:arg name="enable_gz"                 default="False" />
-  <xacro:arg name="enable_gz_front_cam_color" default="True" />
-  <xacro:arg name="enable_gz_back_cam_color"  default="True" />
-  <xacro:arg name="enable_gz_head_cam_color"  default="True" />
-  <xacro:arg name="enable_gz_head_cam_depth"  default="True" />
-  <xacro:arg name="enable_gz_hand_cam_color"  default="True" />
-  <xacro:arg name="enable_gz_hand_cam_depth"  default="True" />
-  <xacro:arg name="enable_gz_lidar"           default="True" />
-  <xacro:arg name="enable_gz_imu"             default="True" />
+  <!-- MuJoCo (mujoco_ros2_control) supersedes enable_gz; mujoco_model = absolute scene.xml -->
+  <xacro:arg name="enable_mujoco"             default="False" />
+  <xacro:arg name="mujoco_model"              default="" />
+  <xacro:arg name="mujoco_headless"           default="false" />
+  <xacro:arg name="enable_front_cam_color" default="True" />
+  <xacro:arg name="enable_back_cam_color"  default="True" />
+  <xacro:arg name="enable_head_cam_color"  default="True" />
+  <xacro:arg name="enable_head_cam_depth"  default="True" />
+  <xacro:arg name="enable_hand_cam_color"  default="True" />
+  <xacro:arg name="enable_hand_cam_depth"  default="True" />
+  <xacro:arg name="enable_lidar"           default="True" />
+  <xacro:arg name="enable_imu"             default="True" />
   <xacro:arg name="robot_name"                default="sobit_light" />
   <!-- Must match the frame_prefix given to robot_state_publisher. -->
   <xacro:arg name="enable_tf_prefix"          default="True" />
 
   <!-- ${...} evaluates a Python literal, where only True/False parse. -->
-  <xacro:property name="gz_on" value="${'$(arg enable_gz)'.lower() in ('true', '1')}" />
+  <xacro:property name="mujoco_on" value="${'$(arg enable_mujoco)'.lower() in ('true', '1')}" />
+  <xacro:property name="gz_on" value="${'$(arg enable_gz)'.lower() in ('true', '1') and not mujoco_on}" />
+  <!-- Any simulator: no real hardware params, sim-only joints (wheels, hand mimic) -->
+  <xacro:property name="sim_on" value="${gz_on or mujoco_on}" />
 
   <!-- Activate Components -->
   <xacro:arg name="enable_mobile_base"  default="True" />
@@ -122,17 +129,7 @@
 
   <!-- Add Gazebo: plugins -->
   <xacro:if value="${gz_on}">
-    <xacro:gazebo_sensors robot_name="$(arg robot_name)"
-      enable_tf_prefix="$(arg enable_tf_prefix)"
-      enable_gz_front_cam_color="$(arg enable_gz_front_cam_color)"
-      enable_gz_back_cam_color="$(arg enable_gz_back_cam_color)"
-      enable_gz_head_cam_color="$(arg enable_gz_head_cam_color)"
-      enable_gz_head_cam_depth="$(arg enable_gz_head_cam_depth)"
-      enable_gz_hand_cam_color="$(arg enable_gz_hand_cam_color)"
-      enable_gz_hand_cam_depth="$(arg enable_gz_hand_cam_depth)"
-      enable_gz_lidar="$(arg enable_gz_lidar)"
-      enable_gz_imu="$(arg enable_gz_imu)"
-    />
+    <xacro:gazebo_sensors robot_name="$(arg robot_name)" enable_tf_prefix="$(arg enable_tf_prefix)"/>
   </xacro:if>
 
 </robot>

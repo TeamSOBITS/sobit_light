@@ -27,7 +27,10 @@
       <ul>
         <li><a href="#テレオペレーション遠隔操作">テレオペレーション(遠隔操作)</a></li>
         <li><a href="#rviz2上の可視化">Rviz2上の可視化</a></li>
+        <li><a href="#共通の入口sim_minimal">共通の入口：sim_minimal</a></li>
         <li><a href="#シミュレータの実行方法">シミュレータの実行方法</a></li>
+        <li><a href="#isaac-simでの実行方法">Isaac Simでの実行方法</a></li>
+        <li><a href="#mujocoでの実行方法">MuJoCoでの実行方法</a></li>
       </ul>
     </li>
     <li>
@@ -196,7 +199,7 @@ dpkg -l | grep ros-jazzy-joy-linux
 2. Bluetooth を使用して PC と dualshock の接続を行う
 - HOME + SHARE を青点滅まで長押し → Bluetooth で "Wireless Controller" を選択
 
-3. `real_minimal.launch.py` 起動後、テレオペ launch を起動
+3. `real_minimal.launch.py` を `enable_teleop:=true` で起動後（`ros2 launch sobit_light_bringup real_minimal.launch.py enable_teleop:=true`）、テレオペ launch を起動
 ```sh
 ros2 launch sobits_teleop sobits_teleop.launch.py robot_name:=sobit_light device:=ps4
 ```
@@ -216,42 +219,55 @@ Rerunでの可視化ブリッジは https://github.com/TeamSOBITS/sobits_viz に
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
+### 共通の入口：sim_minimal
+
+[sim_minimal.launch.py](sobit_light_bringup/launch/sim_minimal.launch.py)を使うと，以下の3つのシミュレータを1つのコマンドで起動できます．
+`simulator:=gz|isaac|mujoco`（デフォルトは`gz`）でバックエンドの`launch/include/<sim>_minimal.launch.py`を選択します．その他の引数は各launchファイルの引数の和集合であり，それぞれのlaunchファイルには宣言されている引数だけが渡されます（`--show-args`で一覧を確認できます）．
+全SOBITSロボット共通の引数（ワールド，出現位置，`enable_viz`など）は`sobits_sim_worlds.sim_launch`で定義され，SOBIT HOMEやSOBIT PROと同じ名前・デフォルトです．`world_model`のデフォルトはどのシミュレータでも`rcjo2026_arena`です．
+
+```sh
+ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcjo2025_arena headless:=true
+```
+
+<p align="right">(<a href="#readme-top">上に戻る</a>)</p>
+
 ### シミュレータの実行方法
 
 ```sh
-ros2 launch sobit_light_bringup gz_minimal.launch.py
+ros2 launch sobit_light_bringup sim_minimal.launch.py
 ```
 
 現時点では，これらの仮想環境が用意されています．
 
 | World Name | 説明 |
 | --- | --- |
-| `empty` | 家具などのない環境を出現． |
+| `empty` | 家具などのない環境を出現（SOBIT LIGHT用の物理設定）． |
 | `wrs` | WRS2020に実施されたTidy Up環境を出現． |
-| `small_room` | AWSが開発された小型部屋のレイアウトを出現．|
+| `small_house` | AWSが開発された小型住宅のレイアウトを出現．|
+| `precomp2025_arena` | 2025年プレ大会のアリーナを出現． |
+| `rcjo2025_arena` | RCJ Open 2025のアリーナを出現． |
+| `rcjo2026_arena` | RCJ Open 2026のアリーナを出現（デフォルト）． |
+| `rcw2026_arena` | RoboCup 2026のアリーナ（ヒンジ付きドア）を出現． |
 
-環境を変更するために，`world_model`を[gz_minimal.launch.py](sobit_light_bringup/launch/gz_minimal.launch.py)で変更してください．
+環境は起動引数`world_model`（またはワールドファイルの絶対パス）で選択します．`world_closed:=true`で閉じたアリーナ（高さ2.5 mの壁，天井，部屋ごとの照明）になります．ワールドは[sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_sim_worlds)経由で読み込まれ，Gazeboのモデルパスもそこで設定されます．
+
+```sh
+ros2 launch sobit_light_bringup sim_minimal.launch.py world_model:=rcw2026_arena world_closed:=true
+```
 
 
 正常に動作した場合は，次のようなGazeboの画面が表示されます．
 ![SOBIT LIGHT Gazebo Harmonic](sobit_light/docs/img/sobit_light_gz_sim.png)
 
 > [!TIP]
-> 実機と同じようなセンサも搭載されていますので，パソコンによって処理が重くなる可能性がありますので，必要なセンサだけを[gz_minimal.launch.py](sobit_light_bringup/launch/gz_minimal.launch.py)で選択してください．
+> 実機と同じようなセンサも搭載されていますので，パソコンによって処理が重くなる可能性がありますので，不要なセンサは起動引数で無効にしてください（デフォルトはすべて`true`）：`enable_front_cam_color`，`enable_back_cam_color`，`enable_head_cam_color`，`enable_head_cam_depth`，`enable_hand_cam_color`，`enable_hand_cam_depth`，`enable_lidar`，`enable_imu`（Gazeboのみ）．
 
-```python
-'enable_gz_front_cam_color' : 'True',
-'enable_gz_back_cam_color'  : 'True',
-'enable_gz_head_cam_color'  : 'True',
-'enable_gz_head_cam_depth'  : 'True',
-'enable_gz_hand_cam_color'  : 'True',
-'enable_gz_hand_cam_depth'  : 'True',
-'enable_gz_lidar'           : 'True',
-'enable_gz_imu'             : 'True',
+```sh
+ros2 launch sobit_light_bringup sim_minimal.launch.py enable_front_cam_color:=false enable_back_cam_color:=false
 ```
 
 また，複数のSOBIT LIGHTを同じシミュレーション環境でも出現できます．
-そのために，[gz_minimal.launch.py](sobit_light_bringup/launch/gz_minimal.launch.py)でロボットの数に合わせて`gz_robot.launch.py`が実行されるようにその設定を加えてください．
+そのために，[gz_minimal.launch.py](sobit_light_bringup/launch/include/gz_minimal.launch.py)でロボットの数に合わせて`gz_robot.launch.py`が実行されるようにその設定を加えてください．
 
 `robot_name`はロボット間で異なる値を持つ必要があります．
 さらに，`robot_coords_x`，`robot_coords_y`，および`robot_coords_z`でロボットの出現座標を変更できます．
@@ -295,6 +311,68 @@ IncludeLaunchDescription(
 ),
 ...
 ```
+
+<p align="right">(<a href="#readme-top">上に戻る</a>)</p>
+
+### Isaac Simでの実行方法
+
+Gazeboの代わりにIsaac Sim 6.1も利用できます．Isaac Simはホスト側で手動で起動し，コンテナからサービス経由で操作します．
+ホスト側の準備（Isaacのインストール，アセット，`~/colcon_ws`のリンク）は[sobits_sim_worldsのREADME](https://github.com/TeamSOBITS/sobits_sim_worlds/blob/jazzy-devel/README.ja.md#isaac-sim)を参照してください．
+
+1. ホスト側でランナーを起動し，そのままにしておきます．
+    ```sh
+    ~/docker_containers/jazzy_sobit_home_2_moveit_ws/src/urdf2usd_ros/scripts/isaac_sim.sh
+    ```
+2. コンテナ内でロボットを起動します．ワールドの読み込み，ロボットの出現，ROSスタックの起動まで自動で行われます．
+    ```sh
+    ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=isaac world_model:=rcjo2025_arena
+    ```
+
+launchをCtrl-Cで終了しても，Isaacは起動（再生）したままです．再度launchするとワールドを読み込み直してロボットを出現させます．GUIで開いたワールドをそのまま使う場合は`spawn_only:=true`を指定してください．
+
+[isaac_minimal.launch.py](sobit_light_bringup/launch/include/isaac_minimal.launch.py)はgz_minimalのモジュール・センサの引数（`enable_imu`を除く）に加えて，以下の引数を持ちます．
+センサの引数を`false`にすると，Isaac内でもそのセンサが無効になります（出現前にそのグラフを無効化します）．モジュールの引数はROS側のコントローラを起動しないだけです．
+
+| 引数 | デフォルト | 説明 |
+| --- | --- | --- |
+| `world_model` | `rcjo2026_arena` | 読み込むワールド（`<asset_root>/usd/<name>.usda`），またはUSDファイルの絶対パス． |
+| `world_closed` | `false` | `_closed`版（壁，天井，部屋の照明付き）を読み込む． |
+| `asset_root` | （空） | アセットのディレクトリ．空の場合は`SOBITS_SIM_ASSET_ROOT`，それもなければsobits_sim_worldsの`export/`を使用． |
+| `robot_usd` | （空） | ロボットのUSD．空の場合は`<asset_root>/usd/robots/sobit_light/sobit_light.usd`を使用． |
+| `spawn_only` | `false` | ワールドを読み込まず，Isaac GUIで開いているワールドを使用． |
+| `wait_timeout` | `120` | ランナーのサービスを待つ秒数． |
+
+`robot.launch.py`は`simulator`引数（`none`，`gz`，`isaac`，`mujoco`．空の場合は`enable_gz`から決定）を持ちます．
+`isaac`の場合，spawnerはロボットUSD内の`controller_manager`を最大120秒待ちます．カメラ（カラーの`compressed`はH.264），デプスの点群，LiDAR，`/clock`はIsaacが配信するため，ROS側ではデプスの変換（16UC1，`compressedDepth`付き），cmd_vel・オドメトリの中継，アクションサーバ，MoveItだけが起動します．
+
+<p align="right">(<a href="#readme-top">上に戻る</a>)</p>
+
+### MuJoCoでの実行方法
+
+MuJoCoは[mujoco_ros2_control](https://github.com/ros-controls/mujoco_ros2_control)（`ros-jazzy-mujoco-ros2-control`，rosdepでインストール）によりコンテナ内で動作するため，ホスト側の準備は不要です．
+1つのプロセスがMuJoCo，Simulateウィンドウ，`controller_manager`を担い，`/clock`も配信します．
+
+```sh
+ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco
+
+# Simulateウィンドウなし
+ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco headless:=true
+```
+
+起動時に，`sobits_sim_worlds.mujoco_scene`がワールドのMJCF（`<asset_root>/mjcf/<world>[_closed]/`）とロボットのMJCF（`<asset_root>/mjcf/robots/sobit_light/`）を出現位置で結合し，ワールドと同じディレクトリに`scene_sobit_light.xml`を生成します．これを`robot.launch.py simulator:=mujoco mujoco_model:=<scene>`が読み込みます．
+
+[mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py)はgz_minimalの引数（出現位置，`enable_imu`を除くモジュール・センサの引数，`enable_viz`）に加えて，`world_model`（デフォルトは`rcjo2026_arena`，またはMJCFの絶対パス），`world_closed`，`asset_root`（Isaacと同じ），`headless`を持ちます．
+
+URDFの`ros2_control`ブロックは`MujocoSystemInterface`に切り替わり（`enable_mujoco:=true`），各ジョイントは同名のMJCFアクチュエータを駆動します．台車はGazeboと同様に`wheel_controller`で動かします．
+カメラとLiDARのプラグインはトピック，フレーム，周期を[mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml)から読み込みます．無効にしたカメラは要求時のみ描画され（`policy: polled`），`enable_lidar:=false`でLiDARプラグインは読み込まれません．
+
+**既知の違い**：
+
+- IMUはありません（`imu`トピックは配信されません）．
+- `mujoco/ground_truth`（`nav_msgs/Odometry`，フレーム`odom`）：物理エンジンから直接得たベースの真の位置と速度です（ホイールオドメトリとは別）．
+- `<cam>/depth/image_rect_raw`は実機のドライバと同じ`16UC1`（ミリメートル）で，フレームは`<cam>_color_optical_frame`です（1つのMuJoCoカメラがカラーとデプスを描画するため）．MuJoCoは`32FC1`（メートル）を`depth/image_rect_float`に描画し，`sobits_sim_worlds`の`sim_depth_to_mm`が実機のカメラと同様に距離範囲（記述子の`range_m`）外を0として変換して配信します（GazeboとIsaacも同様）．そのため`compressedDepth`は可逆です．`<cam>/depth/camera_info`はカラーのものを中継し，`depth/points`はGazeboと同様に`depth_image_proc`で生成します．
+- LiDARはGazeboのLiDARの形状から出力した`mujoco.plugin.lidar`センサです（640本，±2.487 rad，0.1〜10 m，10 Hz）．検出なしは`-1`となります．
+- ハンドカメラは実機のD405と同じ848×480で描画します．GazeboとIsaacは5 Hz，MuJoCoのCameraPluginは全カメラ共通の1つのレート（10 Hz）です．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 

@@ -1,14 +1,24 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- SOBIT Light (Gazebo) -->
 <robot name="sobit_light_gazebo" xmlns:xacro="http://ros.org/wiki/xacro">
-  <xacro:macro name="gazebo_sensors" params="robot_name enable_tf_prefix:=True enable_gz_front_cam_color:=True enable_gz_back_cam_color:=True enable_gz_head_cam_color:=True enable_gz_head_cam_depth:=True enable_gz_hand_cam_color:=True enable_gz_hand_cam_depth:=True enable_gz_lidar:=True enable_gz_imu:=True">
+  <xacro:macro name="gazebo_sensors" params="robot_name enable_tf_prefix:=True">
+    <!-- The sensor switches are the robot's enable_* xacro args, read directly below -->
     <!-- Sensor frame ids must match the TF tree: prefixed only when
          robot_state_publisher runs with frame_prefix (enable_tf_prefix). -->
     <xacro:property name="tf_prefix" value="${robot_name + '/' if str(enable_tf_prefix).lower() == 'true' else ''}"/>
 
     <!-- Friction and Contact Parameters for Mobile Base -->
     <xacro:if value="${$(arg enable_mobile_base)}">
-      <gazebo reference="base_link">
+      <!-- Casters are the only non-wheel ground contact; frictionless so they slide.
+           Per-collision surface survives fixed-joint lumping into base_link. -->
+      <gazebo reference="base_l_caster_link">
+        <mu1>0.0</mu1>
+        <mu2>0.0</mu2>
+        <kp>1000000.0</kp>
+        <kd>1.0</kd>
+      </gazebo>
+
+      <gazebo reference="base_r_caster_link">
         <mu1>0.0</mu1>
         <mu2>0.0</mu2>
         <kp>1000000.0</kp>
@@ -37,7 +47,7 @@
     </xacro:if>
 
     <!-- Sensor - Base Front Camera (Color) -->
-    <xacro:if value="${$(arg enable_gz_front_cam_color) and $(arg enable_mobile_base)}">
+    <xacro:if value="${$(arg enable_front_cam_color) and $(arg enable_mobile_base)}">
       <gazebo reference="imu_link">
         <sensor name="imu_sensor" type="imu">
           <pose>0 0 0 0 0 0</pose>
@@ -92,7 +102,7 @@
     </gazebo> -->
 
     <!-- Sensor - Base Front Camera (Color) -->
-    <xacro:if value="${$(arg enable_gz_front_cam_color) and $(arg enable_mobile_base)}">
+    <xacro:if value="${$(arg enable_front_cam_color) and $(arg enable_mobile_base)}">
       <gazebo reference="camera_front_link">
         <sensor name="base_front_camera_color" type="camera">
           <pose>0 0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0 </pose>
@@ -165,7 +175,7 @@
     </gazebo> -->
 
     <!-- Sensor - Base Back Camera (Color) -->
-    <xacro:if value="${$(arg enable_gz_back_cam_color) and $(arg enable_mobile_base)}">
+    <xacro:if value="${$(arg enable_back_cam_color) and $(arg enable_mobile_base)}">
       <gazebo reference="camera_back_link">
         <sensor name="base_back_camera_color" type="camera">
           <pose>0 0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0 </pose>
@@ -200,7 +210,7 @@
     </xacro:if>
 
     <!-- Sensor - Head Camera (Color) -->
-    <xacro:if value="${$(arg enable_gz_head_cam_color) and $(arg enable_head)}">
+    <xacro:if value="${$(arg enable_head_cam_color) and $(arg enable_head)}">
       <gazebo reference="head_camera_color_optical_frame">
         <sensor name="head_camera_color" type="camera">
           <pose>0 0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0 </pose>
@@ -210,13 +220,13 @@
 
           <always_on>1</always_on>
           <visualize>true</visualize>
-          <update_rate>10</update_rate>
+          <update_rate>30</update_rate>
 
           <camera name="head_camera_color">
             <horizontal_fov>1.21126</horizontal_fov>
             <image>
-              <width>1280</width>
-              <height>720</height>
+              <width>640</width>
+              <height>480</height>
               <format>RGB_INT8</format>
             </image>
             <clip>
@@ -235,7 +245,7 @@
     </xacro:if>
 
     <!-- Sensor - Head Camera (Depth) -->
-    <xacro:if value="${$(arg enable_gz_head_cam_depth) and $(arg enable_head)}">
+    <xacro:if value="${$(arg enable_head_cam_depth) and $(arg enable_head)}">
       <gazebo reference="head_camera_depth_frame">
         <sensor name="head_camera_depth" type="depth">
           <pose>0 0 ${0.0175/2} 0 0 0 </pose>
@@ -245,13 +255,13 @@
 
           <always_on>1</always_on>
           <visualize>true</visualize>
-          <update_rate>10</update_rate>
+          <update_rate>15</update_rate>
 
           <camera name="head_camera_depth">
             <horizontal_fov>1.21126</horizontal_fov>
             <image>
-              <width>1280</width>
-              <height>720</height>
+              <width>640</width>
+              <height>480</height>
             </image>
             <clip>
               <near>0.1</near>
@@ -269,7 +279,7 @@
     </xacro:if>
 
     <!-- Sensor - Hand Camera (Color) -->
-    <xacro:if value="${$(arg enable_gz_hand_cam_color) and $(arg enable_hand)}">
+    <xacro:if value="${$(arg enable_hand_cam_color) and $(arg enable_hand)}">
       <gazebo reference="hand_camera_color_optical_frame">
         <sensor name="hand_camera_color" type="camera">
           <pose>0 0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0 </pose>
@@ -279,17 +289,17 @@
 
           <always_on>1</always_on>
           <visualize>true</visualize>
-          <update_rate>10</update_rate>
+          <update_rate>5</update_rate>
 
           <camera name="hand_camera_color">
-            <horizontal_fov>1.21126</horizontal_fov>
+            <horizontal_fov>1.51844</horizontal_fov>
             <image>
-              <width>640</width>
+              <width>848</width>
               <height>480</height>
               <format>RGB_INT8</format>
             </image>
             <clip>
-              <near>0.1</near>
+              <near>0.01</near>  <!-- fingers and a held can sit 0.06-0.10 m from the lens -->
               <far>10</far>
             </clip>
             <!-- TODO - adjust noise -->
@@ -304,7 +314,7 @@
     </xacro:if>
 
     <!-- Sensor - Hand Camera (Depth) -->
-    <xacro:if value="${$(arg enable_gz_hand_cam_depth) and $(arg enable_hand)}">
+    <xacro:if value="${$(arg enable_hand_cam_depth) and $(arg enable_hand)}">
       <gazebo reference="hand_camera_depth_frame">
         <sensor name="hand_camera_depth" type="depth">
           <pose>0 0 ${0.0175/2} 0 0 0 </pose>
@@ -314,12 +324,12 @@
 
           <always_on>1</always_on>
           <visualize>true</visualize>
-          <update_rate>10</update_rate>
+          <update_rate>5</update_rate>
 
           <camera name="hand_camera_depth">
-            <horizontal_fov>1.21126</horizontal_fov>
+            <horizontal_fov>1.51844</horizontal_fov>
             <image>
-              <width>640</width>
+              <width>848</width>
               <height>480</height>
             </image>
             <clip>
@@ -338,7 +348,7 @@
     </xacro:if>
 
     <!-- Sensor - LiDAR -->
-    <xacro:if value="${$(arg enable_gz_lidar) and $(arg enable_mobile_base)}">
+    <xacro:if value="${$(arg enable_lidar) and $(arg enable_mobile_base)}">
       <gazebo reference="laser_frame">
         <sensor name="lidar" type="gpu_lidar">
           <pose>0 0 0 0 0 0</pose>
@@ -381,6 +391,22 @@
         <topic>${robot_name}/joint_states</topic>
       </plugin>
     </gazebo>
+
+    <!-- Finger contact friction: with the default mu 1 a closed hand slid over the can without
+         lifting it; DART takes min(mu) per pair (as on SOBIT HOME, objects use mu 2 too). -->
+    <xacro:if value="${$(arg enable_hand)}">
+      <xacro:property name="finger_mu" value="2.0" />
+      <xacro:macro name="finger_friction" params="link">
+        <gazebo reference="${link}">
+          <mu1>${finger_mu}</mu1>
+          <mu2>${finger_mu}</mu2>
+        </gazebo>
+      </xacro:macro>
+      <xacro:finger_friction link="hand_link" />
+      <xacro:finger_friction link="hand_sub_link" />
+      <xacro:finger_friction link="hand_finger_tip_l_link" />
+      <xacro:finger_friction link="hand_finger_tip_r_link" />
+    </xacro:if>
 
   </xacro:macro>
 </robot>

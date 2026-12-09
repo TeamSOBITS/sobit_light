@@ -43,15 +43,7 @@ def launch_setup(context, *args, **kwargs):
             'enable_head'        : 'True',
             'enable_arm'         : 'True',
             'enable_hand'        : 'True',
-            'enable_gz'                 : 'True',
-            'enable_gz_front_cam_color' : 'True',
-            'enable_gz_back_cam_color'  : 'True',
-            'enable_gz_head_cam_color'  : 'True',
-            'enable_gz_head_cam_depth'  : 'True',
-            'enable_gz_hand_cam_color'  : 'True',
-            'enable_gz_hand_cam_depth'  : 'True',
-            'enable_gz_lidar'           : 'True',
-            'enable_gz_imu'             : 'True',
+            'enable_gz'                 : 'True',  # the sensor enable_* args keep their xacro defaults (all on)
             'enable_tf_prefix'          : 'True' if enable_tf_prefix else 'False',
             'robot_name' : robot_name,
         }
