@@ -1,7 +1,7 @@
 # mujoco_ros2_control 0.1.2 plugins read their sensor settings here (mujoco_plugins.<label>.<sensor>.*),
 # not from the URDF <sensor> blocks. robot.launch.py prefixes the topics with /<robot_name>/.
 # depth_topic is the descriptor's 16UC1 topic: the plugin renders 32FC1 metres, so robot.launch.py moves it to
-# depth/image_rect_float (sim_depth_float_topic) and sobits_sim_worlds' sim_depth_to_mm publishes depth_topic in millimetres (0 outside the camera's range).
+# depth/image_float (sim_depth_float_topic) and sobits_sim_worlds' sim_depth_to_mm publishes depth_topic in millimetres (0 outside the camera's range).
 /**:
   ros__parameters:
     mujoco_plugins:
@@ -13,12 +13,12 @@
           frame_name: head_camera_color_optical_frame
           info_topic: head_camera/color/camera_info
           image_topic: head_camera/color/image_raw
-          depth_topic: head_camera/depth/image_rect_raw
+          depth_topic: head_camera/depth/image_raw
         hand_camera:
           frame_name: hand_camera_color_optical_frame
           info_topic: hand_camera/color/camera_info
           image_topic: hand_camera/color/image_raw
-          depth_topic: hand_camera/depth/image_rect_raw
+          depth_topic: hand_camera/depth/image_raw
         # Colour-only Kachaka cameras: the plugin always renders depth, nothing reads it
         camera_front:
           frame_name: camera_front_link

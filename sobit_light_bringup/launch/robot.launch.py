@@ -2,24 +2,33 @@ import os
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, IncludeLaunchDescription, RegisterEventHandler, Shutdown
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, IncludeLaunchDescription, RegisterEventHandler, Shutdown, GroupAction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.event_handlers import OnProcessExit, OnProcessStart
 from launch.substitutions import PathJoinSubstitution, LaunchConfiguration
 from launch.conditions import LaunchConfigurationEquals
 from launch_ros.substitutions import FindPackageShare
-from launch_ros.actions import Node
+from launch_ros.actions import Node, SetRemap
 
 import xacro
 import yaml
 
 
 def sim_depth_float_topic(raw_topic):
-    """Where a simulator publishes its 32FC1 depth (metres): depth/image_rect_raw -> depth/image_rect_float.
+    """Where a simulator publishes its 32FC1 depth (metres): depth/image_raw -> depth/image_float.
     sobits_sim_worlds' sim_depth_to_mm republishes it as 16UC1 millimetres on the descriptor's raw topic, the encoding
     of the real drivers (and the descriptor's). Topics without _raw (the Kachaka cameras' depth_unused) stay as they
     are."""
     return raw_topic.replace('_raw', '_float')
+
+
+def realsense_remaps(robot_name, cam):
+    """The RealSense driver's depth and point cloud names -> the descriptor's (depth/image_raw, depth/points), as on
+    SOBIT HOME, so the real robot and the simulators publish the same topics."""
+    base = f'/{robot_name}/{cam}/depth/'
+    pairs = [('image_rect_raw' + t, 'image_raw' + t) for t in ('', '/compressed', '/compressedDepth', '/theora', '/zstd')]
+    pairs.append(('color/points', 'points'))
+    return [SetRemap(src=base + a, dst=base + b) for a, b in pairs]
 
 
 def _descriptor_depth_ranges(robot_id):
@@ -507,7 +516,7 @@ def launch_gz(context, *args, **kwargs):
                     'log_level': 'error',
                 }.items(),
             )
-            nodes.append(rs_head_launch)
+            nodes.append(GroupAction([*realsense_remaps(robot_name, 'head_camera'), rs_head_launch]))
 
         if 'True' in (enable_hand_cam_color, enable_hand_cam_depth):
             rs_hand_launch = IncludeLaunchDescription(
@@ -526,7 +535,7 @@ def launch_gz(context, *args, **kwargs):
                     'log_level': 'error',
                 }.items(),
             )
-            nodes.append(rs_hand_launch)
+            nodes.append(GroupAction([*realsense_remaps(robot_name, 'hand_camera'), rs_hand_launch]))
 
     gz_bridge_node = Node(
         package='ros_gz_bridge',
@@ -584,14 +593,14 @@ def launch_gz(context, *args, **kwargs):
             f"/{robot_name}/{cam}/camera_info" + "@sensor_msgs/msg/CameraInfo" + "[gz.msgs.CameraInfo",
         ],
         remappings=[
-            (f"/{robot_name}/{cam}/depth", f"/{robot_name}/{cam}/depth/image_rect_float"),
+            (f"/{robot_name}/{cam}/depth", f"/{robot_name}/{cam}/depth/image_float"),
             (f"/{robot_name}/{cam}/camera_info", f"/{robot_name}/{cam}/depth/camera_info"),
         ],
         parameters=[{
             'use_sim_time': True,
             'override_frame_id': f'{tf_prefix}{cam}_depth_optical_frame',
-            f'qos_overrides./{robot_name}/{cam}/depth/image_rect_float.publisher.reliability': 'best_effort',
-            f'qos_overrides./{robot_name}/{cam}/depth/image_rect_float.publisher.depth': 1,
+            f'qos_overrides./{robot_name}/{cam}/depth/image_float.publisher.reliability': 'best_effort',
+            f'qos_overrides./{robot_name}/{cam}/depth/image_float.publisher.depth': 1,
             f'qos_overrides./{robot_name}/{cam}/depth/camera_info.publisher.reliability': 'best_effort',
             f'qos_overrides./{robot_name}/{cam}/depth/camera_info.publisher.depth': 1,
         }],
@@ -605,21 +614,21 @@ def launch_gz(context, *args, **kwargs):
         namespace=robot_name,
         parameters=[{
             'use_sim_time': True,
-            f'qos_overrides./{robot_name}/{cam}/depth/image_rect_raw.subscription.reliability': 'best_effort',
+            f'qos_overrides./{robot_name}/{cam}/depth/image_raw.subscription.reliability': 'best_effort',
             f'qos_overrides./{robot_name}/{cam}/depth/camera_info.subscription.reliability': 'best_effort',
             f'qos_overrides./{robot_name}/{cam}/depth/points.publisher.reliability': 'best_effort',
             f'qos_overrides./{robot_name}/{cam}/depth/points.publisher.depth': 1,
         }],
         remappings=[
-            ('image_rect',  f'/{robot_name}/{cam}/depth/image_rect_raw'),
+            ('image_rect',  f'/{robot_name}/{cam}/depth/image_raw'),
             ('camera_info', f'/{robot_name}/{cam}/depth/camera_info'),
             ('points',      f'/{robot_name}/{cam}/depth/points'),
         ],
         output='screen'
     ) for cam, _ in depth_cams}
 
-    # Every simulator renders 32FC1 depth in metres on depth/image_rect_float; sobits_sim_worlds' sim_depth_to_mm
-    # republishes it on depth/image_rect_raw as the real RealSense driver publishes it, 16UC1 mm with 0 outside the
+    # Every simulator renders 32FC1 depth in metres on depth/image_float; sobits_sim_worlds' sim_depth_to_mm
+    # republishes it on depth/image_raw as the real RealSense driver publishes it, 16UC1 mm with 0 outside the
     # camera's range (the simulators cannot clip depth per camera without clipping colour too), for the point cloud
     # and compressedDepth (its own image_transport publisher; lossless PNG for 16UC1).
     depth_ranges = _descriptor_depth_ranges('sobit_light') if is_sim else {}
@@ -629,8 +638,8 @@ def launch_gz(context, *args, **kwargs):
         name=f'{cam}_depth_to_mm',
         namespace=robot_name,
         remappings=[
-            ('depth_float', f'/{robot_name}/{cam}/depth/image_rect_float'),
-            ('depth',       f'/{robot_name}/{cam}/depth/image_rect_raw'),
+            ('depth_float', f'/{robot_name}/{cam}/depth/image_float'),
+            ('depth',       f'/{robot_name}/{cam}/depth/image_raw'),
         ],
         parameters=[{
             'use_sim_time': True,

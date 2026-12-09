@@ -372,7 +372,7 @@ URDFの`ros2_control`ブロックは`MujocoSystemInterface`に切り替わり（
 
 - IMUはありません（`imu`トピックは配信されません）．
 - `mujoco/ground_truth`（`nav_msgs/Odometry`，フレーム`odom`）：物理エンジンから直接得たベースの真の位置と速度です（ホイールオドメトリとは別）．
-- `<cam>/depth/image_rect_raw`は実機のドライバと同じ`16UC1`（ミリメートル）で，フレームは`<cam>_color_optical_frame`です（1つのMuJoCoカメラがカラーとデプスを描画するため）．MuJoCoは`32FC1`（メートル）を`depth/image_rect_float`に描画し，`sobits_sim_worlds`の`sim_depth_to_mm`が実機のカメラと同様に距離範囲（記述子の`range_m`）外を0として変換して配信します（GazeboとIsaacも同様）．そのため`compressedDepth`は可逆です．`<cam>/depth/camera_info`はカラーのものを中継し，`depth/points`はGazeboと同様に`depth_image_proc`で生成します．
+- `<cam>/depth/image_raw`は実機のドライバと同じ`16UC1`（ミリメートル）で，フレームは`<cam>_color_optical_frame`です（1つのMuJoCoカメラがカラーとデプスを描画するため）．MuJoCoは`32FC1`（メートル）を`depth/image_float`に描画し，`sobits_sim_worlds`の`sim_depth_to_mm`が実機のカメラと同様に距離範囲（記述子の`range_m`）外を0として変換して配信します（GazeboとIsaacも同様）．そのため`compressedDepth`は可逆です．`<cam>/depth/camera_info`はカラーのものを中継し，`depth/points`はGazeboと同様に`depth_image_proc`で生成します．
 - LiDARはGazeboのLiDARの形状から出力した`mujoco.plugin.lidar`センサです（640本，±2.487 rad，0.1〜10 m，10 Hz）．検出なしは`-1`となります．
 - ハンドカメラは実機のD405と同じ848×480で描画します．GazeboとIsaacは5 Hz，MuJoCoのCameraPluginは全カメラ共通の1つのレート（10 Hz）です．
 

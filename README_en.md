@@ -422,7 +422,7 @@ The URDF switches the `ros2_control` block to `MujocoSystemInterface` (`enable_m
 
 - No IMU: MuJoCo publishes no `imu` topic.
 - `mujoco/ground_truth` (`nav_msgs/Odometry`, frame `odom`): pose and twist of the base free joint straight from the physics, next to the wheel odometry.
-- `<cam>/depth/image_rect_raw` is `16UC1` millimetres like the real driver, framed in `<cam>_color_optical_frame` (one MuJoCo camera renders colour and depth): MuJoCo renders `32FC1` metres on `depth/image_rect_float` and `sim_depth_to_mm` (`sobits_sim_worlds`) republishes it with 0 outside the camera's depth range as the real camera gives (`range_m` of the descriptor; Gazebo and Isaac do the same), so `compressedDepth` is lossless; `<cam>/depth/camera_info` is relayed from the colour one, and `depth/points` comes from `depth_image_proc` as in Gazebo.
+- `<cam>/depth/image_raw` is `16UC1` millimetres like the real driver, framed in `<cam>_color_optical_frame` (one MuJoCo camera renders colour and depth): MuJoCo renders `32FC1` metres on `depth/image_float` and `sim_depth_to_mm` (`sobits_sim_worlds`) republishes it with 0 outside the camera's depth range as the real camera gives (`range_m` of the descriptor; Gazebo and Isaac do the same), so `compressedDepth` is lossless; `<cam>/depth/camera_info` is relayed from the colour one, and `depth/points` comes from `depth_image_proc` as in Gazebo.
 - The lidar is a `mujoco.plugin.lidar` sensor exported from the Gazebo lidar geometry (640 rays, ±2.487 rad, 0.1-10 m, 10 Hz); misses are `-1`.
 - The hand camera renders 848×480 like the real D405; Gazebo and Isaac publish it at 5 Hz, MuJoCo's CameraPlugin has one rate for all cameras (10 Hz).
 
