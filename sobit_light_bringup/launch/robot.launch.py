@@ -564,22 +564,68 @@ def launch_gz(context, *args, **kwargs):
         name=f'parameter_bridge_{cam}_depth',
         namespace=robot_name,
         arguments=[
-            f"/{robot_name}/{cam}/depth" + "@sensor_msgs/msg/Image" + "[gz.msgs.Image",
-            f"/{robot_name}/{cam}/camera_info" + "@sensor_msgs/msg/CameraInfo" + "[gz.msgs.CameraInfo",
+            f"/{robot_name}/{cam}/depth/image" + "@sensor_msgs/msg/Image" + "[gz.msgs.Image",
+            f"/{robot_name}/{cam}/depth/camera_info" + "@sensor_msgs/msg/CameraInfo" + "[gz.msgs.CameraInfo",
         ],
         remappings=[
-            (f"/{robot_name}/{cam}/depth", f"/{robot_name}/{cam}/depth/image_rect_raw"),
-            (f"/{robot_name}/{cam}/camera_info", f"/{robot_name}/{cam}/depth/camera_info"),
+            (f"/{robot_name}/{cam}/depth/image", f"/{robot_name}/{cam}/depth/image_rect_raw"),
+            (f"/{robot_name}/{cam}/depth/camera_info", f"/{robot_name}/{cam}/depth/gz_camera_info"),
         ],
         parameters=[{
             'use_sim_time': True,
             'override_frame_id': f'{tf_prefix}{cam}_depth_optical_frame',
             f'qos_overrides./{robot_name}/{cam}/depth/image_rect_raw.publisher.reliability': 'best_effort',
             f'qos_overrides./{robot_name}/{cam}/depth/image_rect_raw.publisher.depth': 1,
-            f'qos_overrides./{robot_name}/{cam}/depth/camera_info.publisher.reliability': 'best_effort',
-            f'qos_overrides./{robot_name}/{cam}/depth/camera_info.publisher.depth': 1,
+            f'qos_overrides./{robot_name}/{cam}/depth/gz_camera_info.publisher.reliability': 'best_effort',
+            f'qos_overrides./{robot_name}/{cam}/depth/gz_camera_info.publisher.depth': 1,
         }],
         output='screen'
+    ) for cam, _ in depth_cams}
+
+    # gz-sim treats two cameras on one (lumped) link as a stereo pair and writes the baseline into the
+    # depth camera_info's P (Tx = -fx*0.015 on the head). Zero it, like the real driver: else register cancels the TF.
+    gz_depth_info_nodes = {cam: Node(
+        package='topic_tools',
+        executable='transform',
+        name=f'{cam}_depth_info_tx_zero',
+        namespace=robot_name,
+        arguments=[
+            f'/{robot_name}/{cam}/depth/gz_camera_info',
+            f'/{robot_name}/{cam}/depth/camera_info',
+            'sensor_msgs/msg/CameraInfo',
+            "[setattr(m, 'p', [*m.p[:3], 0.0, *m.p[4:7], 0.0, *m.p[8:]]), m][1]",
+            '--qos-profile', 'sensor_data',
+        ],
+        parameters=[{'use_sim_time': True}],
+        output='log',
+    ) for cam, _ in depth_cams}
+
+    # Gazebo renders depth from the depth sensor's own pose: register it onto the colour pixel grid (TF depth ->
+    # colour), under the RealSense driver's aligned topic, with the colour stamp the detections carry.
+    gz_aligned_depth_nodes = {cam: Node(
+        package='depth_image_proc',
+        executable='register_node',
+        name=f'{cam}_depth_register',
+        namespace=robot_name,
+        parameters=[{
+            'use_sim_time': True,
+            'use_rgb_timestamp': True,
+            f'qos_overrides./{robot_name}/{cam}/depth/image_rect_raw.subscription.reliability': 'best_effort',
+            f'qos_overrides./{robot_name}/{cam}/depth/camera_info.subscription.reliability': 'best_effort',
+            f'qos_overrides./{robot_name}/{cam}/color/camera_info.subscription.reliability': 'best_effort',
+            f'qos_overrides./{robot_name}/{cam}/aligned_depth_to_color/image_raw.publisher.reliability': 'best_effort',
+            f'qos_overrides./{robot_name}/{cam}/aligned_depth_to_color/image_raw.publisher.depth': 5,
+            f'qos_overrides./{robot_name}/{cam}/aligned_depth_to_color/image_raw/compressedDepth.publisher.reliability': 'best_effort',
+            f'qos_overrides./{robot_name}/{cam}/aligned_depth_to_color/image_raw/compressedDepth.publisher.depth': 5,
+        }],
+        remappings=[
+            ('depth/image_rect',             f'/{robot_name}/{cam}/depth/image_rect_raw'),
+            ('depth/camera_info',            f'/{robot_name}/{cam}/depth/camera_info'),
+            ('rgb/camera_info',              f'/{robot_name}/{cam}/color/camera_info'),
+            ('depth_registered/image_rect',  f'/{robot_name}/{cam}/aligned_depth_to_color/image_raw'),
+            ('depth_registered/camera_info', f'/{robot_name}/{cam}/aligned_depth_to_color/camera_info'),
+        ],
+        output='log',
     ) for cam, _ in depth_cams}
 
     point_cloud_nodes = {cam: Node(
@@ -696,7 +742,9 @@ def launch_gz(context, *args, **kwargs):
 
         for cam, enabled in depth_cams:
             if enabled == 'True':
-                nodes += [gz_bridge_depth_nodes[cam], point_cloud_nodes[cam], depth_compressed_nodes[cam]]
+                nodes += [gz_bridge_depth_nodes[cam], gz_depth_info_nodes[cam], point_cloud_nodes[cam], depth_compressed_nodes[cam]]
+                if cam in aligned_depth_relays:  # colour on
+                    nodes.append(gz_aligned_depth_nodes[cam])
         nodes += color_compressed_nodes
     elif simulator == 'isaac':
         # The robot USD's OmniGraphs publish cameras (H.264 included), depth points, the lidar, /clock

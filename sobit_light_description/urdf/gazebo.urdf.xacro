@@ -251,7 +251,8 @@
           <pose>0 0 ${0.0175/2} 0 0 0 </pose>
           
           <gz_frame_id>${tf_prefix}head_camera_depth_frame</gz_frame_id>
-          <topic>${robot_name}/head_camera/depth</topic>
+          <!-- depth/image, so its camera_info is depth/camera_info, not the colour sensor's <cam>/camera_info -->
+          <topic>${robot_name}/head_camera/depth/image</topic>
 
           <always_on>1</always_on>
           <visualize>true</visualize>
@@ -320,7 +321,8 @@
           <pose>0 0 ${0.0175/2} 0 0 0 </pose>
           
           <gz_frame_id>${tf_prefix}hand_camera_depth_frame</gz_frame_id>
-          <topic>${robot_name}/hand_camera/depth</topic>
+          <!-- depth/image, so its camera_info is depth/camera_info, not the colour sensor's <cam>/camera_info -->
+          <topic>${robot_name}/hand_camera/depth/image</topic>
 
           <always_on>1</always_on>
           <visualize>true</visualize>
