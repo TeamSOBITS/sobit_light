@@ -267,7 +267,7 @@ ros2 launch sobit_light_bringup sim_minimal.launch.py enable_front_cam_color:=fa
 ```
 
 また，複数のSOBIT LIGHTを同じシミュレーション環境でも出現できます．
-そのために，[gz_minimal.launch.py](sobit_light_bringup/launch/include/gz_minimal.launch.py)でロボットの数に合わせて`gz_robot.launch.py`が実行されるようにその設定を加えてください．
+そのために，[gz_minimal.launch.py](sobit_light_bringup/launch/include/gz_minimal.launch.py)でロボットの数に合わせて`robot.launch.py`が実行されるようにその設定を加えてください．
 
 `robot_name`はロボット間で異なる値を持つ必要があります．
 さらに，`robot_coords_x`，`robot_coords_y`，および`robot_coords_z`でロボットの出現座標を変更できます．
@@ -286,6 +286,7 @@ IncludeLaunchDescription(
     ]),
     launch_arguments={
         'robot_name': 'sobit_light_1',
+        'simulator': 'gz',
         'robot_coords_x': '0', # x 
         'robot_coords_y': '0', # y
         'robot_coords_Y': '0', # yaw
@@ -298,11 +299,12 @@ IncludeLaunchDescription(
         PathJoinSubstitution([
             FindPackageShare('sobit_light_bringup'),
             'launch',
-            'gz_robot.launch.py'
+            'robot.launch.py'
         ])
     ]),
     launch_arguments={
         'robot_name': 'sobit_light_2',
+        'simulator': 'gz',
         'robot_coords_x': '0', # x 
         'robot_coords_y': '2', # y
         'robot_coords_Y': '0', # yaw
@@ -342,7 +344,7 @@ launchをCtrl-Cで終了しても，Isaacは起動（再生）したままです
 | `spawn_only` | `false` | ワールドを読み込まず，Isaac GUIで開いているワールドを使用． |
 | `wait_timeout` | `120` | ランナーのサービスを待つ秒数． |
 
-`robot.launch.py`は`simulator`引数（`none`，`gz`，`isaac`，`mujoco`．デフォルトは`gz`）を持ちます．旧`enable_gz`引数は廃止され，渡すと起動を中止します．
+`robot.launch.py`は`simulator`引数（`none`，`gz`，`isaac`，`mujoco`．デフォルトは実機の`none`で，SOBIT HOMEやSOBIT PROと同じ）を持ちます．旧`enable_gz`引数は廃止され，渡すと起動を中止します．
 `isaac`の場合，spawnerはロボットUSD内の`controller_manager`を最大120秒待ちます．カメラ（カラーの`compressed`はH.264），デプスの点群，LiDAR，`/clock`はIsaacが配信するため，ROS側ではデプスの変換（16UC1，`compressedDepth`付き），cmd_vel・オドメトリの中継，アクションサーバ，MoveItだけが起動します．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>

@@ -320,7 +320,7 @@ If it works correctly, the following Gazebo screen will be displayed.
 ros2 launch sobit_light_bringup sim_minimal.launch.py enable_front_cam_color:=false enable_back_cam_color:=false
 ```
 
-Additionally, multiple SOBIT LIGHTs can be spawned in the same simulation environment. To do so, configure [gz_minimal.launch.py](sobit_light_bringup/launch/include/gz_minimal.launch.py) to execute `gz_robot.launch.py` according to the number of robots.
+Additionally, multiple SOBIT LIGHTs can be spawned in the same simulation environment. To do so, configure [gz_minimal.launch.py](sobit_light_bringup/launch/include/gz_minimal.launch.py) to execute `robot.launch.py` according to the number of robots.
 
 Please, make sure that each `robot_name` have different values among robots.
 Moreover, you can change the spawining coordinates of the robot in `robot_coords_x`, `robot_coords_y` and `robot_coords_z`.
@@ -339,6 +339,7 @@ IncludeLaunchDescription(
     ]),
     launch_arguments={
         'robot_name': 'sobit_light_1',
+        'simulator': 'gz',
         'robot_coords_x': '0', # x 
         'robot_coords_y': '0', # y
         'robot_coords_Y': '0', # yaw
@@ -351,11 +352,12 @@ IncludeLaunchDescription(
         PathJoinSubstitution([
             FindPackageShare('sobit_light_bringup'),
             'launch',
-            'gz_robot.launch.py'
+            'robot.launch.py'
         ])
     ]),
     launch_arguments={
         'robot_name': 'sobit_light_2',
+        'simulator': 'gz',
         'robot_coords_x': '0', # x 
         'robot_coords_y': '2', # y
         'robot_coords_Y': '0', # yaw
@@ -394,7 +396,7 @@ Ctrl-C on the launch leaves Isaac running (and playing). Launching again reloads
 | `spawn_only` | `false` | Do not load the world; use the one already open in the Isaac GUI. |
 | `wait_timeout` | `120` | Seconds to wait for the runner's services. |
 
-`robot.launch.py` takes a `simulator` argument (`none`, `gz`, `isaac` or `mujoco`; default `gz`; the old `enable_gz` argument is gone and stops the launch if passed). With `isaac` the spawners wait up to 120 s for the `controller_manager` inside the robot USD; Isaac publishes the cameras (colour `compressed` is H.264), depth points, the lidar and `/clock` itself, so only the depth converters (16UC1, with `compressedDepth`), the cmd_vel/odometry relays, the action servers and MoveIt run on the ROS side.
+`robot.launch.py` takes a `simulator` argument (`none`, `gz`, `isaac` or `mujoco`; default `none`, the real robot, as on SOBIT HOME and SOBIT PRO; the old `enable_gz` argument is gone and stops the launch if passed). With `isaac` the spawners wait up to 120 s for the `controller_manager` inside the robot USD; Isaac publishes the cameras (colour `compressed` is H.264), depth points, the lidar and `/clock` itself, so only the depth converters (16UC1, with `compressedDepth`), the cmd_vel/odometry relays, the action servers and MoveIt run on the ROS side.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

@@ -69,7 +69,7 @@ def generate_launch_description():
     arg_enable_hand        = DeclareLaunchArgument('enable_hand', default_value='True')
 
     arg_simulator                 = DeclareLaunchArgument(
-        'simulator', default_value='gz',
+        'simulator', default_value='none',
         description="none (real hardware) | gz | isaac (started externally) | mujoco")
     arg_mujoco_model              = DeclareLaunchArgument(
         'mujoco_model', default_value='',

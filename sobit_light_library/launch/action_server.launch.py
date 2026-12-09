@@ -8,7 +8,7 @@ from launch.substitutions import LaunchConfiguration
 
 def generate_launch_description():
     arg_robot_name = DeclareLaunchArgument('robot_name', default_value='sobit_light')
-    arg_use_sim_time = DeclareLaunchArgument('use_sim_time', default_value='true')
+    arg_use_sim_time = DeclareLaunchArgument('use_sim_time', default_value='false')
 
     return LaunchDescription([
         arg_robot_name,
