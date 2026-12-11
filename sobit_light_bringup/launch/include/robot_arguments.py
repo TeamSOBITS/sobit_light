@@ -1,9 +1,11 @@
-"""SOBIT LIGHT's own launch arguments (modules, sensors, options), shared by every *_minimal launcher.
+"""SOBIT LIGHT's own launch arguments (modules, sensors, options) and Isaac Sim hooks, for sim_minimal and real_minimal.
 
 The arguments common to all robots (robot_name, world_model, spawn pose, enable_viz, ...) come from
 sobits_sim_worlds.sim_launch.common_arguments; sim is gz | isaac | mujoco | real.
 """
 from launch.actions import DeclareLaunchArgument
+
+from sobits_sim_worlds import sim_launch as sl
 
 ROBOT_NAME = 'sobit_light'
 ENABLE_TF_PREFIX = 'true'
@@ -43,3 +45,18 @@ def module_arguments(sim):
     if sim == 'gz':
         args.append(DeclareLaunchArgument('enable_imu', default_value='true', description='Sensor: base IMU'))
     return args
+
+
+# ---------------------------------------------------------------- Isaac Sim (sobits_sim_worlds.sim_launch)
+
+def isaac_graphs_off(context):
+    """Sensor graphs of the robot USD for the disabled enable_* flags (names follow the descriptor sensors)."""
+    graphs = []
+    for cam in ('head', 'hand'):
+        graphs += sl.camera_graphs(context, f'{cam}_camera', f'enable_{cam}_cam_color', f'enable_{cam}_cam_depth')
+    for flag, graph in (('enable_front_cam_color', 'ROS2_Camera_camera_front'),
+                        ('enable_back_cam_color', 'ROS2_Camera_camera_rear'),
+                        ('enable_lidar', 'ROS2_Lidar_lidar')):
+        if not sl.is_true(sl.arg(context, flag)):
+            graphs.append(graph)
+    return graphs

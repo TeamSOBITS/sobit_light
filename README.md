@@ -332,7 +332,7 @@ Gazeboの代わりにIsaac Sim 6.1も利用できます．Isaac Simはホスト�
 
 launchをCtrl-Cで終了しても，Isaacは起動（再生）したままです．再度launchするとワールドを読み込み直してロボットを出現させます．GUIで開いたワールドをそのまま使う場合は`spawn_only:=true`を指定してください．
 
-[isaac_minimal.launch.py](sobit_light_bringup/launch/include/isaac_minimal.launch.py)はGazebo起動のモジュール・センサの引数（`enable_imu`を除く）に加えて，以下の引数を持ちます．
+[sim_minimal.launch.py](sobit_light_bringup/launch/sim_minimal.launch.py) `simulator:=isaac`はGazebo起動のモジュール・センサの引数（`enable_imu`を除く）に加えて，以下の引数を持ちます．
 センサの引数を`false`にすると，Isaac内でもそのセンサが無効になります（出現前にそのグラフを無効化します）．モジュールの引数はROS側のコントローラを起動しないだけです．
 
 | 引数 | デフォルト | 説明 |
@@ -365,7 +365,7 @@ ros2 launch sobit_light_bringup robot.launch.py simulator:=mujoco mujoco_robot:=
 
 `sim_minimal`は`sim_world.launch.py`をワールド（`<asset_root>/mjcf/<world>[_closed]/`）で，`robot.launch.py`をロボットのMJCF（`<asset_root>/mjcf/robots/sobit_light/sobit_light.xml`）と出現位置で起動します．
 
-[mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py)はGazebo起動の引数（出現位置，`enable_imu`を除くモジュール・センサの引数，`enable_viz`）に加えて，`world_model`（デフォルトは`rcjo2026_arena`，またはMJCFの絶対パス），`world_closed`，`asset_root`（Isaacと同じ）を持ちます．
+[sim_minimal.launch.py](sobit_light_bringup/launch/sim_minimal.launch.py) `simulator:=mujoco`はGazebo起動の引数（出現位置，`enable_imu`を除くモジュール・センサの引数，`enable_viz`）に加えて，`world_model`（デフォルトは`rcjo2026_arena`，またはMJCFの絶対パス），`world_closed`，`asset_root`（Isaacと同じ）を持ちます．
 
 URDFの`ros2_control`ブロックは`MujocoRemoteSystem`（サーバ内の出現したロボットと関節状態・位置／速度指令をやり取りする）に切り替わり（`simulator:=mujoco`），各ジョイントは同名のMJCFアクチュエータを駆動します．台車はGazeboと同様に`wheel_controller`で動かします．
 出現前に，[mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml)のカメラとLiDARのトピックとフレームをサーバに設定します．無効にしたカメラは要求時のみ描画されます（`policy: polled`）．LiDARは`enable_lidar`に関わらず配信され，カメラはすべてワールドの`camera_rate`（`sim_world.launch.py`）で描画されます．
