@@ -351,31 +351,33 @@ launchをCtrl-Cで終了しても，Isaacは起動（再生）したままです
 
 ### MuJoCoでの実行方法
 
-MuJoCoは[mujoco_ros2_control](https://github.com/ros-controls/mujoco_ros2_control)（`ros-jazzy-mujoco-ros2-control`，rosdepでインストール）によりコンテナ内で動作するため，ホスト側の準備は不要です．
-1つのプロセスがMuJoCo，Simulateウィンドウ，`controller_manager`を担い，`/clock`も配信します．
+MuJoCoはSOBITS版の[mujoco_ros2_control](https://github.com/ros-controls/mujoco_ros2_control)（ブランチ`feat/runtime-spawn`，ソースからビルド．`ros-jazzy-mujoco-ros2-control`のリリースには`mujoco_sim_server`がありません）によりコンテナ内で動作するため，ホスト側の準備は不要です．
+ワールドが先，ロボットは後：`mujoco_sim_server`（sobits_sim_worldsの`sim_world.launch.py`）がワールドを読み込み，物理を進め，`/clock`を配信し，`/mujoco_sim_server`で`simulation_interfaces`を提供します．`robot.launch.py simulator:=mujoco`がロボットのMJCFをそこへ出現させて自身の`controller_manager`を動かし，終了時にロボットを削除します．Simulateウィンドウはありません．ロボットのカメラかビューア（`enable_viz`）で確認します．
 
 ```sh
-ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco
+# ワールドとロボットを一緒に起動
+ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcw2026_arena
 
-# Simulateウィンドウなし
-ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco headless:=true
+# ワールドを先に，ロボットを後から（同じワールドで停止・再起動できる）
+ros2 launch sobits_sim_worlds sim_world.launch.py simulator:=mujoco world:=rcw2026_arena
+ros2 launch sobit_light_bringup robot.launch.py simulator:=mujoco mujoco_robot:=<asset_root>/mjcf/robots/sobit_light/sobit_light.xml
 ```
 
-起動時に，`sobits_sim_worlds.mujoco_scene`がワールドのMJCF（`<asset_root>/mjcf/<world>[_closed]/`）とロボットのMJCF（`<asset_root>/mjcf/robots/sobit_light/`）を出現位置で結合し，ワールドと同じディレクトリに`scene_sobit_light.xml`を生成します．これを`robot.launch.py simulator:=mujoco mujoco_model:=<scene>`が読み込みます．
+`sim_minimal`は`sim_world.launch.py`をワールド（`<asset_root>/mjcf/<world>[_closed]/`）で，`robot.launch.py`をロボットのMJCF（`<asset_root>/mjcf/robots/sobit_light/sobit_light.xml`）と出現位置で起動します．
 
-[mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py)はgz_minimalの引数（出現位置，`enable_imu`を除くモジュール・センサの引数，`enable_viz`）に加えて，`world_model`（デフォルトは`rcjo2026_arena`，またはMJCFの絶対パス），`world_closed`，`asset_root`（Isaacと同じ），`headless`を持ちます．
+[mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py)はgz_minimalの引数（出現位置，`enable_imu`を除くモジュール・センサの引数，`enable_viz`）に加えて，`world_model`（デフォルトは`rcjo2026_arena`，またはMJCFの絶対パス），`world_closed`，`asset_root`（Isaacと同じ）を持ちます．
 
-URDFの`ros2_control`ブロックは`MujocoSystemInterface`に切り替わり（`simulator:=mujoco`），各ジョイントは同名のMJCFアクチュエータを駆動します．台車はGazeboと同様に`wheel_controller`で動かします．
-カメラとLiDARのプラグインはトピック，フレーム，周期を[mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml)から読み込みます．無効にしたカメラは要求時のみ描画され（`policy: polled`），`enable_lidar:=false`でLiDARプラグインは読み込まれません．
+URDFの`ros2_control`ブロックは`MujocoRemoteSystem`（サーバ内の出現したロボットと関節状態・位置／速度指令をやり取りする）に切り替わり（`simulator:=mujoco`），各ジョイントは同名のMJCFアクチュエータを駆動します．台車はGazeboと同様に`wheel_controller`で動かします．
+出現前に，[mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml)のカメラとLiDARのトピックとフレームをサーバに設定します．無効にしたカメラは要求時のみ描画されます（`policy: polled`）．LiDARは`enable_lidar`に関わらず配信され，カメラはすべてワールドの`camera_rate`（`sim_world.launch.py`）で描画されます．
 
 **既知の違い**：
 
 - IMUはありません（`imu`トピックは配信されません）．
-- `mujoco/ground_truth`（`nav_msgs/Odometry`，フレーム`odom`）：物理エンジンから直接得たベースの真の位置と速度です（ホイールオドメトリとは別）．
+- `mujoco/ground_truth`（`nav_msgs/Odometry`，フレーム`world`，子フレームは自由ボディ`base_link`）：物理エンジンから直接得た真の位置と速度（子フレーム表現）です（ホイールオドメトリとは別）．
 - `<cam>/depth/image_raw`は実機のドライバと同じ`16UC1`（ミリメートル）で，フレームは`<cam>_color_optical_frame`です（1つのMuJoCoカメラがカラーとデプスを描画するため）．MuJoCoは`32FC1`（メートル）を`depth/image_float`に描画し，`sobits_sim_worlds`の`sim_depth_to_mm`が実機のカメラと同様に距離範囲（記述子の`range_m`）外を0として変換して配信します（GazeboとIsaacも同様）．そのため`compressedDepth`は可逆です．`<cam>/depth/camera_info`はカラーのものを中継し，`depth/points`はGazeboと同様に`depth_image_proc`で生成します．
 - `<cam>/aligned_depth_to_color/image_raw`（＋`camera_info`，`compressedDepth`）はカラー画像の画素グリッドに合わせた深度で，`<cam>/color/image_raw`と同じタイムスタンプです．実機のRealSenseドライバ（`align_depth.enable`）やSOBIT HOME・SOBIT PROと同じです．Gazeboでは`depth_image_proc`のregisterノードが深度センサ（D435ではカラーから15 mm）を再投影し，Isaac SimとMuJoCoでは深度がカラーカメラから描画されるため2つ目の`sim_depth_to_mm`がこの名前で配信します．カラー画素で深度を引くときはこちらを使ってください．
 - LiDARはGazeboのLiDARの形状から出力した`mujoco.plugin.lidar`センサです（640本，±2.487 rad，0.1〜10 m，10 Hz）．検出なしは`-1`となります．
-- ハンドカメラは実機のD405と同じ848×480で描画します．GazeboとIsaacは5 Hz，MuJoCoのCameraPluginは全カメラ共通の1つのレート（10 Hz）です．
+- ハンドカメラは実機のD405と同じ848×480で描画します．GazeboとIsaacは5 Hz，MuJoCoは全カメラをワールドの`camera_rate`で描画します．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 

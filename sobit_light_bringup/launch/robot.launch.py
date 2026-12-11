@@ -2,7 +2,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, IncludeLaunchDescription, RegisterEventHandler, Shutdown, GroupAction
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, IncludeLaunchDescription, RegisterEventHandler, GroupAction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.event_handlers import OnProcessExit, OnProcessStart
 from launch.substitutions import PathJoinSubstitution, LaunchConfiguration
@@ -11,7 +11,6 @@ from launch_ros.substitutions import FindPackageShare
 from launch_ros.actions import Node, SetRemap
 
 import xacro
-import yaml
 
 
 def sim_depth_float_topic(raw_topic):
@@ -38,29 +37,6 @@ def _descriptor_depth_ranges(robot_id):
             if cam.depth and cam.depth.range_m}
 
 
-def _mujoco_plugin_params(path, robot_name, cameras_on, enable_lidar, frame_prefix):
-    """mujoco_plugins.yaml with the enable_* flags applied: the CameraPlugin renders every MJCF
-    camera, so disabled ones are only polled; the lidar plugin is dropped without the lidar."""
-    with open(path) as f:
-        params = yaml.safe_load(f)['/**']['ros__parameters']
-    plugins = params['mujoco_plugins']
-    for cam, on in cameras_on.items():
-        plugins['cameras'][cam]['policy'] = 'streaming' if on else 'polled'
-    if not enable_lidar:
-        del plugins['lidars']
-    for label in plugins.values():
-        for sensor in label.values():
-            if isinstance(sensor, dict):
-                sensor['frame_name'] = frame_prefix + sensor['frame_name']
-                # The plugin renders 32FC1 depth: to the float topic, converted to the descriptor's raw topic
-                if 'depth_topic' in sensor:
-                    sensor['depth_topic'] = sim_depth_float_topic(sensor['depth_topic'])
-                # Relative topics would land under /<robot_name>/<label>/
-                for key in [k for k in sensor if k.endswith('topic')]:
-                    sensor[key] = f'/{robot_name}/{sensor[key]}'
-    return params
-
-
 def generate_launch_description():
     arg_robot_name = DeclareLaunchArgument('robot_name', default_value='sobit_light')
     arg_mujoco_plugins_config = DeclareLaunchArgument(
@@ -80,12 +56,10 @@ def generate_launch_description():
     arg_simulator                 = DeclareLaunchArgument(
         'simulator', default_value='none',
         description="none (real hardware) | gz | isaac (started externally) | mujoco")
-    arg_mujoco_model              = DeclareLaunchArgument(
-        'mujoco_model', default_value='',
-        description='simulator:=mujoco only: absolute path of the MJCF scene (world + robot)')
-    arg_mujoco_headless           = DeclareLaunchArgument(
-        'mujoco_headless', default_value='false',
-        description='simulator:=mujoco only: run without the Simulate window')
+    arg_mujoco_robot = DeclareLaunchArgument(
+        'mujoco_robot', default_value='',
+        description='simulator:=mujoco only: robot MJCF spawned into the running mujoco_sim_server '
+                    '(sobits_sim_worlds sim_world.launch.py)')
     arg_enable_front_cam_color = DeclareLaunchArgument('enable_front_cam_color', default_value='True')
     arg_enable_back_cam_color  = DeclareLaunchArgument('enable_back_cam_color', default_value='True')
     arg_enable_head_cam_color  = DeclareLaunchArgument('enable_head_cam_color', default_value='True')
@@ -114,8 +88,7 @@ def generate_launch_description():
         arg_enable_arm,
         arg_enable_hand,
         arg_simulator,
-        arg_mujoco_model,
-        arg_mujoco_headless,
+        arg_mujoco_robot,
         arg_enable_front_cam_color,
         arg_enable_back_cam_color,
         arg_enable_head_cam_color,
@@ -159,8 +132,7 @@ def launch_gz(context, *args, **kwargs):
     enable_lidar           = _bool(LaunchConfiguration('enable_lidar').perform(context))
     enable_imu             = _bool(LaunchConfiguration('enable_imu').perform(context))
     simulator                 = LaunchConfiguration('simulator').perform(context).strip().lower()
-    mujoco_model              = LaunchConfiguration('mujoco_model').perform(context)
-    mujoco_headless           = _bool(LaunchConfiguration('mujoco_headless').perform(context))
+    mujoco_robot              = LaunchConfiguration('mujoco_robot').perform(context)
 
 
     enable_tf_prefix = _bool(LaunchConfiguration('enable_tf_prefix').perform(context))
@@ -178,8 +150,8 @@ def launch_gz(context, *args, **kwargs):
     if simulator not in ('none', 'gz', 'isaac', 'mujoco'):
         print(f"Unknown simulator '{simulator}'. Use 'none', 'gz', 'isaac' or 'mujoco'.")
         exit(1)
-    if simulator == 'mujoco' and not os.path.isfile(mujoco_model):
-        print(f"simulator:=mujoco needs mujoco_model:=<scene.xml>; '{mujoco_model}' does not exist.")
+    if simulator == 'mujoco' and not os.path.isfile(mujoco_robot):
+        print(f"simulator:=mujoco needs mujoco_robot:=<robot.xml>; '{mujoco_robot}' does not exist.")
         exit(1)
     is_sim = simulator in ('gz', 'isaac', 'mujoco')
     # Isaac's controller_manager lives in the robot USD and only appears once the sim plays;
@@ -205,8 +177,6 @@ def launch_gz(context, *args, **kwargs):
             'enable_arm'                : 'True' if enable_arm else 'False',
             'enable_hand'               : 'True' if enable_hand else 'False',
             'simulator'                 : simulator,
-            'mujoco_model'              : mujoco_model,
-            'mujoco_headless'           : 'true' if mujoco_headless else 'false',
             'enable_front_cam_color' : 'True' if enable_front_cam_color else 'False',
             'enable_back_cam_color'  : 'True' if enable_back_cam_color else 'False',
             'enable_head_cam_color'  : 'True' if enable_head_cam_color else 'False',
@@ -283,36 +253,24 @@ def launch_gz(context, *args, **kwargs):
     )
 
     if simulator == 'mujoco':
-        # Patched controller_manager hosting MuJoCo (+ Simulate window); publishes /clock
         mujoco_plugins_config = (LaunchConfiguration('mujoco_plugins_config').perform(context)
                                  or os.path.join(get_package_share_directory(
                                      'sobit_light_bringup'), 'config', 'mujoco_plugins.yaml'))
-        control_node = Node(
-            package="mujoco_ros2_control",
-            executable="ros2_control_node",
-            name="controller_manager",
-            namespace=robot_name,
-            parameters=[
-                controller_config,
-                {"use_sim_time": True},
-                _mujoco_plugin_params(
-                    mujoco_plugins_config,
-                    robot_name,
-                    {
-                        'head_camera':  (enable_head_cam_color or enable_head_cam_depth),
-                        'hand_camera':  (enable_hand_cam_color or enable_hand_cam_depth),
-                        'camera_front': enable_front_cam_color,
-                        'camera_rear':  enable_back_cam_color,
-                    },
-                    enable_lidar,
-                    tf_prefix),
-            ],
-            remappings=[
-                ("controller_manager/robot_description", "robot_description"),
-            ],
-            output="both",
-            on_exit=Shutdown(),
-        )
+        from sobits_sim_worlds import sim_launch
+        # Spawns the robot into the running mujoco_sim_server (deleted again on exit); the controller_manager
+        # reaches it through MujocoRemoteSystem
+        mujoco_spawn = sim_launch.mujoco_robot(
+            robot_name, mujoco_robot,
+            tuple(LaunchConfiguration(a).perform(context) for a in sim_launch.POSE_ARGS),
+            mujoco_plugins_config,
+            {
+                'head_camera':  (enable_head_cam_color or enable_head_cam_depth),
+                'hand_camera':  (enable_hand_cam_color or enable_hand_cam_depth),
+                'camera_front': enable_front_cam_color,
+                'camera_rear':  enable_back_cam_color,
+            },
+            tf_prefix,
+            sim_depth_float_topic)
 
     controllers = []
     nodes = []
@@ -806,6 +764,7 @@ def launch_gz(context, *args, **kwargs):
                 on_start=[joint_state_broadcaster],
             )
         ))
+        nodes.append(mujoco_spawn)
         nodes.append(delayed_vel_remap_node)
         nodes.append(delayed_odom_remap_node)
         nodes.append(delayed_controllers)
