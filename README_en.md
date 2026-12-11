@@ -320,7 +320,7 @@ If it works correctly, the following Gazebo screen will be displayed.
 ros2 launch sobit_light_bringup sim_minimal.launch.py enable_front_cam_color:=false enable_back_cam_color:=false
 ```
 
-Additionally, multiple SOBIT LIGHTs can be spawned in the same simulation environment. To do so, configure [gz_minimal.launch.py](sobit_light_bringup/launch/include/gz_minimal.launch.py) to execute `robot.launch.py` according to the number of robots.
+Additionally, multiple SOBIT LIGHTs can be spawned in the same simulation environment. To do so, start each further robot into the running world with [robot.launch.py](sobit_light_bringup/launch/robot.launch.py) `simulator:=gz` (one per robot).
 
 Please, make sure that each `robot_name` have different values among robots.
 Moreover, you can change the spawining coordinates of the robot in `robot_coords_x`, `robot_coords_y` and `robot_coords_z`.
@@ -385,7 +385,7 @@ The host setup (Isaac install, assets, the `~/colcon_ws` link) is described in t
 
 Ctrl-C on the launch leaves Isaac running (and playing). Launching again reloads the world and respawns the robot; `spawn_only:=true` skips the reload for a world opened by hand in the GUI.
 
-[isaac_minimal.launch.py](sobit_light_bringup/launch/include/isaac_minimal.launch.py) takes the module/sensor flags of gz_minimal (except `enable_imu`) plus the following. A sensor flag set to `false` also switches that sensor off inside Isaac (its graph is deactivated before the spawn); a module flag only drops the ROS-side controller.
+[isaac_minimal.launch.py](sobit_light_bringup/launch/include/isaac_minimal.launch.py) takes the module/sensor flags of the Gazebo launch (except `enable_imu`) plus the following. A sensor flag set to `false` also switches that sensor off inside Isaac (its graph is deactivated before the spawn); a module flag only drops the ROS-side controller.
 
 | Argument | Default | Description |
 | --- | --- | --- |
@@ -416,7 +416,7 @@ ros2 launch sobit_light_bringup robot.launch.py simulator:=mujoco mujoco_robot:=
 
 `sim_minimal` starts `sim_world.launch.py` with the world (`<asset_root>/mjcf/<world>[_closed]/`) and `robot.launch.py` with the robot MJCF (`<asset_root>/mjcf/robots/sobit_light/sobit_light.xml`) at the spawn pose.
 
-[mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py) takes the arguments of gz_minimal (spawn pose, module/sensor flags except `enable_imu`, `enable_viz`), plus `world_model` (default `rcjo2026_arena`, or an absolute MJCF path), `world_closed` and `asset_root` (as for Isaac).
+[mujoco_minimal.launch.py](sobit_light_bringup/launch/include/mujoco_minimal.launch.py) takes the arguments of the Gazebo launch (spawn pose, module/sensor flags except `enable_imu`, `enable_viz`), plus `world_model` (default `rcjo2026_arena`, or an absolute MJCF path), `world_closed` and `asset_root` (as for Isaac).
 
 The URDF switches the `ros2_control` block to `MujocoRemoteSystem` (`simulator:=mujoco`), which exchanges joint states and position / velocity commands with the spawned robot in the server; its joints drive the MJCF actuators of the same name and `wheel_controller` drives the base as in Gazebo. Before the spawn, the camera and lidar topics and frames of [mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml) are set on the server; a disabled camera is only rendered on request (`policy: polled`). The server publishes the lidars whatever `enable_lidar` says and renders every camera at the world's `camera_rate` (`sim_world.launch.py`).
 
