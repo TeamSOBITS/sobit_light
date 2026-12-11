@@ -264,13 +264,13 @@ def launch_gz(context, *args, **kwargs):
             tuple(LaunchConfiguration(a).perform(context) for a in sim_launch.POSE_ARGS),
             mujoco_plugins_config,
             {
-                'head_camera':  (enable_head_cam_color or enable_head_cam_depth),
-                'hand_camera':  (enable_hand_cam_color or enable_hand_cam_depth),
-                'camera_front': enable_front_cam_color,
-                'camera_rear':  enable_back_cam_color,
+                'head_camera':  (enable_head_cam_color, enable_head_cam_depth),
+                'hand_camera':  (enable_hand_cam_color, enable_hand_cam_depth),
+                'camera_front': (enable_front_cam_color, False),
+                'camera_rear':  (enable_back_cam_color, False),
             },
             tf_prefix,
-            sim_depth_float_topic)
+            sim_depth_float_topic, lidars_on=enable_lidar)
 
     controllers = []
     nodes = []
