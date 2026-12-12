@@ -73,7 +73,9 @@
   <link name="base_footprint" />
 
   <xacro:if value="${$(arg enable_mobile_base)}">
-    <xacro:kachaka_robot parent="base_footprint">
+    <!-- Simulators: sphere wheel collisions (one floor contact, the same in gz, Isaac Sim and MuJoCo) -->
+    <xacro:kachaka_robot parent="base_footprint"
+                         wheel_collision="${'sphere' if '$(arg simulator)' != 'none' else 'cylinder'}">
       <origin xyz="0 0 0" rpy="0 0 0"/>
     </xacro:kachaka_robot>
   </xacro:if>
