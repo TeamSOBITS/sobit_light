@@ -7,6 +7,7 @@ description_package: sobit_light_description
 urdf:
   xacro: robots/sobit_light_robot.urdf.xacro
   args:
+    simulator: gz           # the simulators' URDF (the xacro default none is the real robot's), as SOBIT HOME and PRO
     enable_mobile_base: "True"
     enable_head: "True"
     enable_arm: "True"
