@@ -105,8 +105,7 @@
     <xacro:if value="${$(arg enable_front_cam_color) and $(arg enable_mobile_base)}">
       <gazebo reference="camera_front_link">
         <sensor name="base_front_camera_color" type="camera">
-          <!-- 2 cm forward: the lens sits 1.1 cm behind the Kachaka shell mesh (no window); as Isaac and MuJoCo -->
-          <pose>0 0 0.02 ${M_PI/2} -${M_PI/2} 0 </pose>
+          <pose>0 0 0 ${M_PI/2} -${M_PI/2} 0 </pose>
           
           <gz_frame_id>${tf_prefix}camera_front_link</gz_frame_id>
           <topic>${robot_name}/base_front_camera/color</topic>
@@ -179,8 +178,7 @@
     <xacro:if value="${$(arg enable_back_cam_color) and $(arg enable_mobile_base)}">
       <gazebo reference="camera_back_link">
         <sensor name="base_back_camera_color" type="camera">
-          <!-- 2 cm forward: the lens sits 0.8 cm behind the Kachaka shell mesh (no window); as Isaac and MuJoCo -->
-          <pose>0 0 0.02 ${M_PI/2} -${M_PI/2} 0 </pose>
+          <pose>0 0 0 ${M_PI/2} -${M_PI/2} 0 </pose>
           
           <gz_frame_id>${tf_prefix}camera_back_link</gz_frame_id>
           <topic>${robot_name}/base_back_camera/color</topic>
