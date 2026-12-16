@@ -40,10 +40,10 @@ groups:
     uncommanded_joints: [hand_sub_joint]
     joints:
       - hand_joint
-    # hand_joint [m]: open / closed as in the recorded datasets (URDF limits -0.0179 .. 0.0290)
+    # hand_joint [m]: sobits_teleop's hand_open / hand_close (open = URDF upper; close = fingers meet on the robot)
     states:
-      open: {hand_joint: 0.0285}
-      close: {hand_joint: -0.0175}
+      open: {hand_joint: 0.029}
+      close: {hand_joint: -0.013}
 
 # Kachaka base: the real robot is driven by the Kachaka driver, so only
 # gz_controllers.yaml has the wheel_controller (diff_drive_controller).
