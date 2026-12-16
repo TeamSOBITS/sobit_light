@@ -82,7 +82,7 @@
             <height>600</height>
           </image>
           <clip>
-            <near>0.1</near>
+            <near>0.01</near>
             <far>100</far>
           </clip>
           <lens>
@@ -122,7 +122,7 @@
               <format>RGB_INT8</format>
             </image>
             <clip>
-              <near>0.1</near>
+              <near>0.01</near>
               <far>10</far>
             </clip>
             <!-- TODO - adjust noise -->
@@ -155,7 +155,7 @@
             <height>600</height>
           </image>
           <clip>
-            <near>0.1</near>
+            <near>0.01</near>
             <far>100</far>
           </clip>
           <lens>
@@ -195,7 +195,7 @@
               <format>RGB_INT8</format>
             </image>
             <clip>
-              <near>0.1</near>
+              <near>0.01</near>
               <far>10</far>
             </clip>
             <!-- TODO - adjust noise -->
@@ -230,7 +230,7 @@
               <format>RGB_INT8</format>
             </image>
             <clip>
-              <near>0.1</near>
+              <near>0.01</near>
               <far>10</far>
             </clip>
             <!-- TODO - adjust noise -->
@@ -264,7 +264,7 @@
               <height>480</height>
             </image>
             <clip>
-              <near>0.1</near>
+              <near>0.01</near>
               <far>10</far>
             </clip>
             <!-- TODO - adjust noise -->
@@ -333,7 +333,7 @@
               <height>480</height>
             </image>
             <clip>
-              <near>0.1</near>
+              <near>0.01</near>
               <far>10</far>
             </clip>
             <!-- TODO - adjust noise -->
