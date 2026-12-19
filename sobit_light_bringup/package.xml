@@ -54,6 +54,8 @@
   <exec_depend>sobits_sim_worlds</exec_depend>
   <exec_depend>tmc_wrs_gz_worlds</exec_depend>
   <exec_depend>aws_small_house_world</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>sobits_robot_descriptor</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

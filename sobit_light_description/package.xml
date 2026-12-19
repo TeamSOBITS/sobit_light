@@ -23,6 +23,7 @@
   <exec_depend>kachaka_description</exec_depend>
   <exec_depend>gz_ros2_control</exec_depend>
   <exec_depend>dynamixel_hardware</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>python3-yaml</test_depend>
   <test_depend>sobit_light_control</test_depend>
