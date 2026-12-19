@@ -15,24 +15,22 @@ default_acceleration_scaling_factor: 0.1
 # Specific joint properties can be changed with the keys [max_position, min_position, max_velocity, max_acceleration]
 # Joint limits can be turned off with [has_velocity_limits, has_acceleration_limits]
 joint_limits:
-  # XM540-W270 — 30 RPM @ 12V = 3.14 rad/s
-  arm_elbow_pitch_joint:
-    has_velocity_limits: true
-    max_velocity: 3.14
-    has_acceleration_limits: true
-    max_acceleration: 3.14
-
-  # XM540-W150 — 50 RPM @ 12V = 5.24 rad/s
+  # XM540-W150 — 53 RPM @ 12V = 5.55 rad/s (shoulder pitch: two in parallel, same speed)
   arm_shoulder_pitch_joint:
     has_velocity_limits: true
-    max_velocity: 5.24
+    max_velocity: 5.55
     has_acceleration_limits: true
-    max_acceleration: 5.24
+    max_acceleration: 5.55
+  arm_elbow_pitch_joint:
+    has_velocity_limits: true
+    max_velocity: 5.55
+    has_acceleration_limits: true
+    max_acceleration: 5.55
   arm_forearm_roll_joint:
     has_velocity_limits: true
-    max_velocity: 5.24
+    max_velocity: 5.55
     has_acceleration_limits: true
-    max_acceleration: 5.24
+    max_acceleration: 5.55
 
   # XM430-W350 — 46 RPM @ 12V = 4.82 rad/s
   arm_shoulder_roll_joint:

@@ -49,6 +49,8 @@
   <xacro:arg name="enable_hand_cam_depth"  default="True" />
   <xacro:arg name="enable_lidar"           default="True" />
   <xacro:arg name="enable_imu"             default="True" />
+  <!-- Head camera model: d435 | d415 (both exist on SOBIT LIGHT units) -->
+  <xacro:arg name="head_cam_type"          default="d435" />
   <xacro:arg name="robot_name"                default="sobit_light" />
   <!-- Must match the frame_prefix given to robot_state_publisher. -->
   <xacro:arg name="enable_tf_prefix"          default="True" />
@@ -120,7 +122,8 @@
     <xacro:head        prefix="head"         parent="back_base_link" />
     <xacro:mic         prefix="mic"          parent="head_pitch_link" />
     <xacro:speaker     prefix="speaker"      parent="back_base_link" />
-    <xacro:camera_head prefix="head_camera"  parent="head_pitch_link" />
+    <xacro:camera_head prefix="head_camera"  parent="head_pitch_link"
+                       cam_type="${'$(arg head_cam_type)'.lower()}" />
   </xacro:if>
 
 

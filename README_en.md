@@ -98,7 +98,7 @@ First, please set up the following environment before proceeding to the next ins
 
 > [!IMPORTANT]
 > On Ubuntu 24.04, `pip install` may fail with `externally-managed-environment` (PEP 668), depending on your environment.
-> For this repository, we recommend installing dependencies via `apt` whenever possible, and using `install.sh` for setup.
+> `install.sh` installs the ROS dependencies with rosdep (apt); only `transforms3d`, which apt does not provide, it installs with `pip install --break-system-packages`.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -191,6 +191,7 @@ First, please set up the following environment before proceeding to the next ins
     ```sh
     ros2 launch sobit_light_bringup real_minimal.launch.py
     ```
+    SOBIT LIGHT units carry either a RealSense D435 or a D415 head camera. On a D415 unit add `head_cam_type:=d415` (default `d435`; it changes the camera body and lens frame offsets in the URDF, the frame names and topics stay the same). `sim_minimal.launch.py`, `robot.launch.py`, `display.launch.py` and `move_group.launch.py` take the same argument (the Isaac Sim and MuJoCo robot USD / MJCF are exported with `urdf.args.head_cam_type` of the descriptor `sobit_light.robot.yaml`). The real driver opens the camera with the `serial_no` in [head_cam_param.yaml](sobit_light_bringup/config/head_cam_param.yaml), so set it to the unit's head camera.
 
 If you did not succeed in connecting to Kachaka, check the following points:
 - Ensure the emergency stop button is not pressed.
@@ -430,7 +431,7 @@ The URDF switches the `ros2_control` block to `SimEntitySystem` (`simulator:=muj
 - No IMU: MuJoCo publishes no `imu` topic.
 - `mujoco/ground_truth` (`nav_msgs/Odometry`, frame `world`, child the free base body `base_link`): its pose and twist (in the child frame) straight from the physics, next to the wheel odometry.
 - `<cam>/depth/image_raw` is `16UC1` millimetres like the real driver, framed in `<cam>_color_optical_frame` (one MuJoCo camera renders colour and depth): MuJoCo renders `32FC1` metres on `depth/image_float` and `sim_depth_to_mm` (`sobits_sim_worlds`) republishes it with 0 outside the camera's depth range as the real camera gives (`range_m` of the descriptor; Gazebo and Isaac do the same), so `compressedDepth` is lossless; `<cam>/depth/camera_info` is relayed from the colour one, and `depth/points` comes from `depth_image_proc` as in Gazebo.
-- `<cam>/aligned_depth_to_color/image_raw` (+ `camera_info`, `compressedDepth`) is depth on the colour pixel grid, stamped like `<cam>/color/image_raw`, as the real RealSense driver publishes it (`align_depth.enable`) and as on SOBIT HOME and SOBIT PRO: in Gazebo a `depth_image_proc` register node reprojects the depth sensor (15 mm from the colour one on the D435), in Isaac Sim and MuJoCo depth already renders from the colour camera, so a second `sim_depth_to_mm` publishes it under this name. Use it when looking up depth at a colour pixel.
+- `<cam>/aligned_depth_to_color/image_raw` (+ `camera_info`, `compressedDepth`) is depth on the colour pixel grid, stamped like `<cam>/color/image_raw`, as the real RealSense driver publishes it (`align_depth.enable`) and as on SOBIT HOME and SOBIT PRO: in Gazebo a `depth_image_proc` register node reprojects the depth sensor (15 mm from the colour one on both the D435 and the D415), in Isaac Sim and MuJoCo depth already renders from the colour camera, so a second `sim_depth_to_mm` publishes it under this name. Use it when looking up depth at a colour pixel.
 - The lidar is a `mujoco.plugin.lidar` sensor exported from the Gazebo lidar geometry (640 rays, ±2.487 rad, 0.1-10 m, 10 Hz); misses are `-1`.
 - The hand camera renders 848×480 like the real D405; Gazebo and Isaac publish it at 5 Hz, MuJoCo renders every camera at the world's `camera_rate`.
 
@@ -691,10 +692,10 @@ TBD
 | Weight | 16.0[kg] |
 | Remote Controller | PS4 |
 | LiDAR | unk |
-| RGB-D | RealSense D415 (head), RealSense D405 (hand) |
+| RGB-D | RealSense D435 or D415 (head, depends on the unit; `head_cam_type:=d435\|d415`), RealSense D405 (hand) |
 | Speaker | Jabra Speak 710 |
 | Microphone | MKE 400 |
-| Actuator (Arm) | 4 x XM540-W150, 6 x XM430-W350 |
+| Actuator (Arm) | 4 x XM540-W150 (shoulder pitch: dual XM540-W150 in parallel, ID2 a drive-mode slave of ID3; elbow pitch; forearm roll), 6 x XM430-W350 (shoulder roll, wrist pitch and roll, hand, head yaw and pitch) |
 | Power Supply | Makita 6.0Ah 18V |
 | PC Connection | USB + Wireless (Kachaka) |
 
@@ -706,59 +707,62 @@ To know more about the mobile base Kachaka, please have a look at their [specifi
 
 ### Bill of Materials (BOM)
 
+> [!NOTE]
+> Parts, quantities and prices follow the Japanese README: Japanese shops and prices in yen (being updated).
+
 | Part | Model Number | Quantity | Approx. Unit Cost | Where to Buy |
 | --- | --- | --- | --- | --- |
-| Kachaka | B1A01 | 1 | $1,569.45 | [link](https://store.kachaka.life/products/detail/50) |
-| Kachaka Base | ksh0003 | 1 | $86.20 | [link](https://store.kachaka.life/products/detail/57) |
-| Makita Battery | BL1860B | 1 | $181.58 | [link](https://www.makitatools.com/products/details/BL1860B) |
-| Makita Adapter | B0D6R6XSPX | 1 | $25.90 | [link](https://www.amazon.com/dp/B0D6R6XSPX) |
-| Dynamixel Actuators | XM430-W350-R | 6 | $318.89 | [link](https://www.robotis.us/dynamixel-xm430-w350-r/) |
-| Dynamixel Actuators | XM540-W150-R | 4 | $472.89 | [link](https://www.robotis.us/dynamixel-xm540-w150-r/) |
-| Dynamixel Frame | FR12-S102K Set | 2 | $20.90 | [link](https://www.robotis.us/fr12-s102k-set) |
-| Dynamixel Frame | FR12-H101K Set | 1 |  $44.66 | [link](https://www.robotis.us/fr12-h101k-set/) |
-| Dynamixel Frame | FR12-H104K Set | 1 | $41.91 | [link](https://www.robotis.us/fr12-h104k-set/) |
-| Dynamixel Frame | FR13-H101K Set | 1 | $73.37 | [link](https://www.robotis.us/fr13-h101k-set/) |
-| Dynamixel U2D2 | 8809052930103 | 1 | $35.31 | [link](https://www.robotis.us/u2d2/) |
-| Dynamixel Power Hub | 8809052930530 | 1 | $35.31 | [link](https://www.robotis.us/u2d2-power-hub-board-set/) |
-| (Optional) USB Hub | B0D1XVNTHJ | 1 | $23.99 | [link](https://www.amazon.com/dp/B0D1XVNTHJ) |
-| (Optional) Speaker | Jabra Speak 710 | 1 | $233.90 | [link](https://www.jabra.com/business/speakerphones/jabra-speak-series/jabra-speak-710/) |
-| (Optional) Microphone | MKE 400 | 1 | $196.87 | [link](https://www.sennheiser.com/en-ae/catalog/products/microphones/mke-400/mke-400-508898) |
-| RealSense | D415 | 1 | $273.34 | [link](https://www.amazon.com/dp/B07JVGRQZT) |
-| (Optional) RealSense | D405 | 1 | $278.12 | [link](https://www.amazon.com/dp/B09JBBHVTY) |
-| (Optional) Stop Button | HW1B-X411R-MAU | 1 | $88.19 | [link](https://us.misumi-ec.com/vona2/detail/222000393180/?HissuCode=HW1B-X411R-MAU) |
-| (Optional) M5Stack Basic V2.7 | K001-V27 | 1 | $39.90 | [link](https://shop.m5stack.com/products/esp32-basic-core-lot-development-kit-v2-7) |
-| (Optional) ESP32 DevKitC-1-N16R8 | B0DWWY5KTZ | 1 | $9.99 | [link](https://www.amazon.com/dp/B0DWWY5KTZ) |
-| (Optional) Display | B01CZL6QIQ | 2 | $14.49 | [link](https://www.amazon.com/dp/B01CZL6QIQ) |
-| Thrust Roller Bearing | AXK1104 | 2 | $11.49 | [link](https://us.misumi-ec.com/vona2/detail/221000058345/?HissuCode=AXK1106) |
-| Thrust Roller Bearing | AXK1106 | 1 | $9.08 | [link](https://us.misumi-ec.com/vona2/detail/221000058345/?HissuCode=AXK1106) |
-| Aluminium Frame | HFS5-2020-600 | 1 | $9.42 | [link](https://us.misumi-ec.com/vona2/detail/110302683830/?HissuCode=HFS5-2020-600) |
-| Aluminium Frame | HFS5-2020-100 | 6 | $4.66 | [link](https://us.misumi-ec.com/vona2/detail/110302683830/?HissuCode=HFS5-2020-100) |
-| Aluminium Frame | HFS5-2020-110 | 1 | $4.66 | [link](https://us.misumi-ec.com/vona2/detail/110302683830/?HissuCode=HFS5-2020-110) |
-| Brackets | HBLFSNK6 | 3 | $1.68 | [link](https://us.misumi-ec.com/vona2/detail/110300442520/?HissuCode=HBLFSNK6) |
-| Socket Head Cap Screws | CSH-ST-M2-4 | 16 | $1.19 | [link](https://us.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M2-4) |
-| Socket Head Cap Screws | CSH-ST-M2.5-5 | 54 | $0.39 | [link](https://us.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M2.5-5) |
-| Socket Head Cap Screws | CSH-ST-M2.5-6 | 16 | $1.17 | [link](https://us.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M2.5-6) |
-| Socket Head Cap Screws | CSH-ST-M2.5-8 | 34 | $0.73 | [link](https://us.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M2.5-8) |
-| Socket Head Cap Screws | CSH-ST-M2.5-10 | 10 | $1.17 | [link](https://us.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M2.5-10) |
-| Socket Head Cap Screws | CSH-ST-M2.5-12 | 16 | $1.17 | [link](https://us.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M2.5-12) |
-| Socket Head Cap Screws | CSH-ST-M3-5 | 4 | $2.60 | [link](https://us.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M3-5) |
-| Socket Head Cap Screws | CSH-ST-M4-15 | 16 | $1.16 | [link](https://us.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M4-15) |
-| Socket Head Cap Screws | CSH-ST-M5-8 | 50 | $0.28 | [link](https://us.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M5-8) |
-| Socket Head Cap Screws | CSH-ST-M5-12 | 12 | $0.29 | [link](https://us.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M5-12) |
-| Socket Head Cap Screws | CSH-ST-M5-15 | 8 | $2.28 | [link](https://us.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M5-15) |
-| Socket Head Cap Screws | CSH-ST-M5-20 | 4 | $3.77 | [link](https://us.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M5-20) |
-| Socket Head Cap Screws | CSH-ST-M5-32 | 2 | $3.83 | [link](https://us.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M5-32) |
-| Nut | LBNR2.5 | 24 | $0.16 | [link](https://us.misumi-ec.com/vona2/detail/110300250540/?HissuCode=LBNR2.5) |
-| Nut | LBNR4 | 16 | $0.51 | [link](https://us.misumi-ec.com/vona2/detail/110300250540/?HissuCode=LBNR4) |
-| Nut | LBNR5 | 26 | $0.51 | [link](https://us.misumi-ec.com/vona2/detail/110300250540/?HissuCode=LBNR5) |
-| Nuts for 5 Series | HNTT5-5 | 44 | 0.63 | [link](https://us.misumi-ec.com/vona2/detail/110302246150/?HissuCode=HNTT5-5) |
-| Power Adapter Plug Jack | B0BV8XCTC9 | 2 | $5.99 | [link](https://www.amazon.com/dp/B0BV8XCTC9) |
-| eSUN Black Filament | ePLA+HS175B1KG-2SPOOL-US | 1 | $33.23 | [link](https://www.amazon.com/dp/B0D7Q1JYZM) |
-| (Optional) eSUN Blue Filament |  ePLA+HS175U1KG-US  | 1 | $17.99 | [link](https://www.amazon.com/dp/B0CQT8VKF7) |
+| Kachaka | B1A01 | 1 | ¥245,000 | [link](https://store.kachaka.life/products/detail/50) |
+| Kachaka Base | ksh0003 | 1 | ¥13,500 | [link](https://store.kachaka.life/products/detail/57) |
+| Makita Battery | BL1860B | 1 | ¥28,300 | [link](https://www.makitatools.com/products/details/BL1860B) |
+| Makita Adapter | B0D6R6XSPX | 1 | ¥4,000 | [link](https://www.amazon.co.jp/dp/B0D6R6XSPX) |
+| Dynamixel Actuators | XM430-W350-R | 6 | ¥49,600 | [link](https://www.robotis.us/dynamixel-xm430-w350-r/) |
+| Dynamixel Actuators | XM540-W150-R | 4 | ¥73,600 | [link](https://www.robotis.us/dynamixel-xm540-w150-r/) |
+| Dynamixel Frame | FR12-S102K Set | 2 | ¥3,200 | [link](https://www.robotis.us/fr12-s102k-set) |
+| Dynamixel Frame | FR12-H101K Set | 1 | ¥6,900 | [link](https://www.robotis.us/fr12-h101k-set/) |
+| Dynamixel Frame | FR12-H104K Set | 1 | ¥6,500 | [link](https://www.robotis.us/fr12-h104k-set/) |
+| Dynamixel Frame | FR13-H101K Set | 1 | ¥11,400 | [link](https://www.robotis.us/fr13-h101k-set/) |
+| Dynamixel U2D2 | 8809052930103 | 1 | ¥5,500 | [link](https://www.robotis.us/u2d2/) |
+| Dynamixel Power Hub | 8809052930530 | 1 | ¥5,500 | [link](https://www.robotis.us/u2d2-power-hub-board-set/) |
+| (Optional) USB Hub | B0D1XVNTHJ | 1 | ¥3,700 | [link](https://www.amazon.co.jp/dp/B0D1XVNTHJ) |
+| (Optional) Speaker | Jabra Speak 710 | 1 | ¥36,000 | [link](https://www.jabra.com/business/speakerphones/jabra-speak-series/jabra-speak-710/) |
+| (Optional) Microphone | MKE 400 | 1 | ¥30,300 | [link](https://www.sennheiser.com/en-ae/catalog/products/microphones/mke-400/mke-400-508898) |
+| RealSense (head) | D415 or D435 | 1 | ¥42,000 (D415) | [link](https://www.amazon.co.jp/dp/B07JVGRQZT) |
+| (Optional) RealSense | D405 | 1 | ¥42,800 | [link](https://www.amazon.co.jp/dp/B09JBBHVTY) |
+| (Optional) Stop Button | HW1B-X411R-MAU | 1 | ¥13,600 | [link](https://jp.misumi-ec.com/vona2/detail/222000393180/?HissuCode=HW1B-X411R-MAU) |
+| (Optional) M5Stack Basic V2.7 | K001-V27 | 1 | ¥6,200 | [link](https://shop.m5stack.com/products/esp32-basic-core-lot-development-kit-v2-7) |
+| (Optional) ESP32 DevKitC-1-N16R8 | B0DWWY5KTZ | 1 | ¥1,500 | [link](https://www.amazon.co.jp/dp/B0DWWY5KTZ) |
+| (Optional) Display | B01CZL6QIQ | 2 | ¥2,200 | [link](https://www.amazon.co.jp/dp/B01CZL6QIQ) |
+| Thrust Roller Bearing | AXK1104 | 2 | ¥1,800 | [link](https://jp.misumi-ec.com/vona2/detail/221000058345/?HissuCode=AXK1106) |
+| Thrust Roller Bearing | AXK1106 | 1 | ¥1,400 | [link](https://jp.misumi-ec.com/vona2/detail/221000058345/?HissuCode=AXK1106) |
+| Aluminium Frame | HFS5-2020-600 | 1 | ¥1,500 | [link](https://jp.misumi-ec.com/vona2/detail/110302683830/?HissuCode=HFS5-2020-600) |
+| Aluminium Frame | HFS5-2020-100 | 6 | ¥750 | [link](https://jp.misumi-ec.com/vona2/detail/110302683830/?HissuCode=HFS5-2020-100) |
+| Aluminium Frame | HFS5-2020-110 | 1 | ¥750 | [link](https://jp.misumi-ec.com/vona2/detail/110302683830/?HissuCode=HFS5-2020-110) |
+| Brackets | HBLFSNK6 | 3 | ¥270 | [link](https://jp.misumi-ec.com/vona2/detail/110300442520/?HissuCode=HBLFSNK6) |
+| Socket Head Cap Screws | CSH-ST-M2-4 | 16 | ¥190 | [link](https://jp.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M2-4) |
+| Socket Head Cap Screws | CSH-ST-M2.5-5 | 54 | ¥60 | [link](https://jp.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M2.5-5) |
+| Socket Head Cap Screws | CSH-ST-M2.5-6 | 16 | ¥180 | [link](https://jp.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M2.5-6) |
+| Socket Head Cap Screws | CSH-ST-M2.5-8 | 34 | ¥110 | [link](https://jp.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M2.5-8) |
+| Socket Head Cap Screws | CSH-ST-M2.5-10 | 10 | ¥180 | [link](https://jp.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M2.5-10) |
+| Socket Head Cap Screws | CSH-ST-M2.5-12 | 16 | ¥180 | [link](https://jp.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M2.5-12) |
+| Socket Head Cap Screws | CSH-ST-M3-5 | 4 | ¥400 | [link](https://jp.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M3-5) |
+| Socket Head Cap Screws | CSH-ST-M4-15 | 16 | ¥180 | [link](https://jp.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M4-15) |
+| Socket Head Cap Screws | CSH-ST-M5-8 | 50 | ¥40 | [link](https://jp.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M5-8) |
+| Socket Head Cap Screws | CSH-ST-M5-12 | 12 | ¥40 | [link](https://jp.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M5-12) |
+| Socket Head Cap Screws | CSH-ST-M5-15 | 8 | ¥350 | [link](https://jp.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M5-15) |
+| Socket Head Cap Screws | CSH-ST-M5-20 | 4 | ¥580 | [link](https://jp.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M5-20) |
+| Socket Head Cap Screws | CSH-ST-M5-32 | 2 | ¥590 | [link](https://jp.misumi-ec.com/vona2/detail/221000551286/?HissuCode=CSH-ST-M5-32) |
+| Nut | LBNR2.5 | 24 | ¥25 | [link](https://jp.misumi-ec.com/vona2/detail/110300250540/?HissuCode=LBNR2.5) |
+| Nut | LBNR4 | 16 | ¥80 | [link](https://jp.misumi-ec.com/vona2/detail/110300250540/?HissuCode=LBNR4) |
+| Nut | LBNR5 | 26 | ¥80 | [link](https://jp.misumi-ec.com/vona2/detail/110300250540/?HissuCode=LBNR5) |
+| Nuts for 5 Series | HNTT5-5 | 44 | ¥100 | [link](https://jp.misumi-ec.com/vona2/detail/110302246150/?HissuCode=HNTT5-5) |
+| Power Adapter Plug Jack | B0BV8XCTC9 | 2 | ¥950 | [link](https://www.amazon.co.jp/dp/B0BV8XCTC9) |
+| eSUN Black Filament | ePLA+HS175B1KG-2SPOOL-US | 1 | ¥5,200 | [link](https://www.amazon.co.jp/dp/B0D7Q1JYZM) |
+| (Optional) eSUN Blue Filament | ePLA+HS175U1KG-US | 1 | ¥2,800 | [link](https://www.amazon.co.jp/dp/B0CQT8VKF7) |
 
-Total Approx. Cost (w/ Optional Items): **$7,510.47**
+Total Approx. Cost (w/ Optional Items): **¥1,175,000**
 
-Total Approx. Cost (w/o Optional Items): **$6,592.54**
+Total Approx. Cost (w/o Optional Items): **¥1,030,000**
 
 > [!IMPORTANT]
 > Prices may vary depending on the retailer. Please check each link for the latest prices.

@@ -87,7 +87,7 @@ Preferred Robotics(c)が開発した[カチャカ](https://kachaka.life/home/)�
 
 > [!IMPORTANT]
 > Ubuntu 24.04 では Python の PEP 668 により、環境によっては `pip install` が `externally-managed-environment` で失敗します。
-> 本リポジトリのセットアップでは **apt によるインストールを優先**してください（`install.sh` で apt を使用します）。
+> ROSの依存関係は `install.sh` が rosdep（apt）でインストールします．apt にない `transforms3d` だけは `install.sh` が `pip install --break-system-packages` で入れます。
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
@@ -179,6 +179,7 @@ Preferred Robotics(c)が開発した[カチャカ](https://kachaka.life/home/)�
    ```sh
    ros2 launch sobit_light_bringup real_minimal.launch.py
    ```
+   ヘッドカメラはユニットによってRealSense D435とD415があります．D415のユニットでは`head_cam_type:=d415`を付けてください（デフォルト`d435`．URDFのカメラ本体とレンズのフレーム位置が変わり，フレーム名とトピックは同じです）．`sim_minimal.launch.py`，`robot.launch.py`，`display.launch.py`，`move_group.launch.py`も同じ引数を持ちます（Isaac SimとMuJoCoのロボットUSD/MJCFは記述子`sobit_light.robot.yaml`の`urdf.args.head_cam_type`で書き出されます）．実機ドライバは[head_cam_param.yaml](sobit_light_bringup/config/head_cam_param.yaml)の`serial_no`のカメラを開くため，ユニットのカメラのシリアル番号に合わせてください．
 
 ロボットが立ち上がらない・Kachakaとの通信ができていない場合は，次を確認してください．
 - 緊急停止ボタンが押下されていないか
@@ -417,7 +418,7 @@ URDFの`ros2_control`ブロックは`SimEntitySystem`（サーバ内の出現し
 - IMUはありません（`imu`トピックは配信されません）．
 - `mujoco/ground_truth`（`nav_msgs/Odometry`，フレーム`world`，子フレームは自由ボディ`base_link`）：物理エンジンから直接得た真の位置と速度（子フレーム表現）です（ホイールオドメトリとは別）．
 - `<cam>/depth/image_raw`は実機のドライバと同じ`16UC1`（ミリメートル）で，フレームは`<cam>_color_optical_frame`です（1つのMuJoCoカメラがカラーとデプスを描画するため）．MuJoCoは`32FC1`（メートル）を`depth/image_float`に描画し，`sobits_sim_worlds`の`sim_depth_to_mm`が実機のカメラと同様に距離範囲（記述子の`range_m`）外を0として変換して配信します（GazeboとIsaacも同様）．そのため`compressedDepth`は可逆です．`<cam>/depth/camera_info`はカラーのものを中継し，`depth/points`はGazeboと同様に`depth_image_proc`で生成します．
-- `<cam>/aligned_depth_to_color/image_raw`（＋`camera_info`，`compressedDepth`）はカラー画像の画素グリッドに合わせた深度で，`<cam>/color/image_raw`と同じタイムスタンプです．実機のRealSenseドライバ（`align_depth.enable`）やSOBIT HOME・SOBIT PROと同じです．Gazeboでは`depth_image_proc`のregisterノードが深度センサ（D435ではカラーから15 mm）を再投影し，Isaac SimとMuJoCoでは深度がカラーカメラから描画されるため2つ目の`sim_depth_to_mm`がこの名前で配信します．カラー画素で深度を引くときはこちらを使ってください．
+- `<cam>/aligned_depth_to_color/image_raw`（＋`camera_info`，`compressedDepth`）はカラー画像の画素グリッドに合わせた深度で，`<cam>/color/image_raw`と同じタイムスタンプです．実機のRealSenseドライバ（`align_depth.enable`）やSOBIT HOME・SOBIT PROと同じです．Gazeboでは`depth_image_proc`のregisterノードが深度センサ（D435・D415ともカラーから15 mm）を再投影し，Isaac SimとMuJoCoでは深度がカラーカメラから描画されるため2つ目の`sim_depth_to_mm`がこの名前で配信します．カラー画素で深度を引くときはこちらを使ってください．
 - LiDARはGazeboのLiDARの形状から出力した`mujoco.plugin.lidar`センサです（640本，±2.487 rad，0.1〜10 m，10 Hz）．検出なしは`-1`となります．
 - ハンドカメラは実機のD405と同じ848×480で描画します．GazeboとIsaacは5 Hz，MuJoCoは全カメラをワールドの`camera_rate`で描画します．
 
@@ -676,10 +677,10 @@ TBD
 | 重量 | 16.0[kg] |
 | リモートコントローラー | PS4 |
 | LiDAR | 不明 |
-| RGB-D | RealSense D415（ヘッド）、RealSense D405（ハンド） |
+| RGB-D | RealSense D435またはD415（ヘッド，ユニットによる．`head_cam_type:=d435\|d415`）、RealSense D405（ハンド） |
 | スピーカー | Jabra Speak 710 |
 | マイク | MKE 400 |
-| アクチュエータ（アーム） | XM540-W150 ×4、XM430-W350 ×6 |
+| アクチュエータ（アーム） | XM540-W150 ×4（肩ピッチ：XM540-W150 2個を並列駆動（ID2はID3のドライブモードのスレーブ）．肘ピッチ，前腕ロール）、XM430-W350 ×6（肩ロール，手首ピッチ・ロール，ハンド，首ヨー・ピッチ） |
 | 電源 | マキタ 6.0Ah 18V |
 | PC接続 | USB + 無線（カチャカ） |
 
@@ -710,7 +711,7 @@ TBD
 | (オプション) USBハブ | B0D1XVNTHJ | 1 | ¥3,700 | [リンク](https://www.amazon.co.jp/dp/B0D1XVNTHJ) |
 | (オプション) スピーカー | Jabra Speak 710 | 1 | ¥36,000 | [リンク](https://www.jabra.com/business/speakerphones/jabra-speak-series/jabra-speak-710/) |
 | (オプション) マイク | MKE 400 | 1 | ¥30,300 | [リンク](https://www.sennheiser.com/en-ae/catalog/products/microphones/mke-400/mke-400-508898) |
-| RealSense | D415 | 1 | ¥42,000 | [リンク](https://www.amazon.co.jp/dp/B07JVGRQZT) |
+| RealSense（ヘッド） | D415 または D435 | 1 | ¥42,000（D415） | [リンク](https://www.amazon.co.jp/dp/B07JVGRQZT) |
 | (オプション) RealSense | D405 | 1 | ¥42,800 | [リンク](https://www.amazon.co.jp/dp/B09JBBHVTY) |
 | (オプション) 非常停止ボタン | HW1B-X411R-MAU | 1 | ¥13,600 | [リンク](https://jp.misumi-ec.com/vona2/detail/222000393180/?HissuCode=HW1B-X411R-MAU) |
 | (オプション) M5Stack Basic V2.7 | K001-V27 | 1 | ¥6,200 | [リンク](https://shop.m5stack.com/products/esp32-basic-core-lot-development-kit-v2-7) |

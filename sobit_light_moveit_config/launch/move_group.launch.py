@@ -93,6 +93,7 @@ def _launch_setup(context, *args, **kwargs):
         robot_name=robot_name_str,
         simulator=LaunchConfiguration('simulator').perform(context),
         enable_tf_prefix='True' if enable_tf_prefix else 'False',
+        head_cam_type=LaunchConfiguration('head_cam_type').perform(context),
     )
 
     # Build MoveIt configuration
@@ -230,6 +231,11 @@ def generate_launch_description():
         )
     ]
 
+    declare_head_cam_type_cmd = DeclareLaunchArgument(
+        name='head_cam_type',
+        default_value='d435',
+        description='Head camera model, d435 | d415; must match robot.launch.py')
+
     declare_enable_tf_prefix_cmd = DeclareLaunchArgument(
         name='enable_tf_prefix',
         default_value='true',
@@ -244,5 +250,6 @@ def generate_launch_description():
         declare_enable_mobile_base_cmd,
         *declare_module_cmds,
         declare_enable_tf_prefix_cmd,
+        declare_head_cam_type_cmd,
         OpaqueFunction(function=_launch_setup),
     ])

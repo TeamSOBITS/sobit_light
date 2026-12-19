@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
+<!-- Head camera: Intel RealSense D435 or D415 (head_cam_type:=d435 | d415), both on SOBIT LIGHT units.
+     Same mount, frame names and topics; the realsense2_description macro sets the body and lens offsets. -->
 <robot name="camera_head" xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:include filename="$(find realsense2_description)/urdf/_d415.urdf.xacro" />
   <xacro:include filename="$(find realsense2_description)/urdf/_d435.urdf.xacro" />
-  <xacro:macro name="camera_head" params="prefix parent">
+  <xacro:macro name="camera_head" params="prefix parent cam_type:=d435">
 
     <joint name="${prefix}_base_joint" type="fixed">
       <origin xyz="0.05815 0.0 0.12050335" rpy="0.0 0.0 0.0" />
@@ -11,9 +14,18 @@
 
     <link name="${prefix}_base_link" />
 
-    <xacro:sensor_d435 parent="${prefix}_base_link" name="${prefix}" use_nominal_extrinsics="true" >
-      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
-    </xacro:sensor_d435>
+    <xacro:if value="${cam_type == 'd435'}">
+      <xacro:sensor_d435 parent="${prefix}_base_link" name="${prefix}" use_nominal_extrinsics="true" >
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+      </xacro:sensor_d435>
+    </xacro:if>
+    <xacro:if value="${cam_type == 'd415'}">
+      <xacro:sensor_d415 parent="${prefix}_base_link" name="${prefix}" use_nominal_extrinsics="true" >
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+      </xacro:sensor_d415>
+    </xacro:if>
+    <!-- Any other head_cam_type fails here (KeyError names the value) instead of rendering a camera-less head -->
+    <xacro:property name="cam_type_check" value="${dict(d415=1, d435=1)[cam_type]}" lazy_eval="false" />
 
   </xacro:macro>
 </robot>

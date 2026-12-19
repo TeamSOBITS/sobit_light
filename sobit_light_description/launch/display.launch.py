@@ -16,6 +16,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('use_gui', default_value='True'),
         DeclareLaunchArgument('enable_tf_prefix', default_value='True'),
+        DeclareLaunchArgument('head_cam_type', default_value='d435', description='Head camera model: d435 | d415'),
         OpaqueFunction(function=launch_setup),
     ])
 
@@ -46,6 +47,7 @@ def launch_setup(context, *args, **kwargs):
             # simulator and the sensor enable_* args keep their xacro defaults (the real robot, all sensors on)
             'enable_tf_prefix'          : 'True' if enable_tf_prefix else 'False',
             'robot_name' : robot_name,
+            'head_cam_type' : LaunchConfiguration('head_cam_type').perform(context),
         }
     )
 

@@ -24,6 +24,8 @@ def module_arguments(sim):
                               description='Sensor: head camera color stream'),
         DeclareLaunchArgument('enable_head_cam_depth', default_value='true',
                               description='Sensor: head camera depth stream (+ points)'),
+        DeclareLaunchArgument('head_cam_type', default_value='d435',
+                              description='Head camera model: d435 | d415 (both exist on SOBIT LIGHT units)'),
         DeclareLaunchArgument('enable_hand_cam_color', default_value='true',
                               description='Sensor: hand camera color stream'),
         DeclareLaunchArgument('enable_hand_cam_depth', default_value='true',

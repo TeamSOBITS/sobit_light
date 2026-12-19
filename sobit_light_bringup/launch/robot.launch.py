@@ -68,6 +68,9 @@ def generate_launch_description():
     arg_enable_hand_cam_depth  = DeclareLaunchArgument('enable_hand_cam_depth', default_value='True')
     arg_enable_lidar           = DeclareLaunchArgument('enable_lidar', default_value='True')
     arg_enable_imu             = DeclareLaunchArgument('enable_imu', default_value='True')
+    arg_head_cam_type          = DeclareLaunchArgument(
+        'head_cam_type', default_value='d435',
+        description='Head camera model, d435 | d415 (both exist on SOBIT LIGHT units): URDF body and lens frames')
 
 
     arg_enable_tf_prefix = DeclareLaunchArgument('enable_tf_prefix', default_value='True')
@@ -97,6 +100,7 @@ def generate_launch_description():
         arg_enable_hand_cam_depth,
         arg_enable_lidar,
         arg_enable_imu,
+        arg_head_cam_type,
         arg_enable_tf_prefix,
         arg_enable_moveit,
         arg_enable_teleop,
@@ -131,6 +135,7 @@ def launch_gz(context, *args, **kwargs):
     enable_hand_cam_depth  = _bool(LaunchConfiguration('enable_hand_cam_depth').perform(context))
     enable_lidar           = _bool(LaunchConfiguration('enable_lidar').perform(context))
     enable_imu             = _bool(LaunchConfiguration('enable_imu').perform(context))
+    head_cam_type          = LaunchConfiguration('head_cam_type').perform(context).strip().lower()
     simulator                 = LaunchConfiguration('simulator').perform(context).strip().lower()
     mujoco_robot              = LaunchConfiguration('mujoco_robot').perform(context)
 
@@ -149,6 +154,9 @@ def launch_gz(context, *args, **kwargs):
         exit(1)
     if simulator not in ('none', 'gz', 'isaac', 'mujoco'):
         print(f"Unknown simulator '{simulator}'. Use 'none', 'gz', 'isaac' or 'mujoco'.")
+        exit(1)
+    if head_cam_type not in ('d415', 'd435'):
+        print(f"Unknown head_cam_type '{head_cam_type}'. Use 'd435' or 'd415'.")
         exit(1)
     if simulator == 'mujoco' and not os.path.isfile(mujoco_robot):
         print(f"simulator:=mujoco needs mujoco_robot:=<robot.xml>; '{mujoco_robot}' does not exist.")
@@ -185,6 +193,7 @@ def launch_gz(context, *args, **kwargs):
             'enable_hand_cam_depth'  : 'True' if enable_hand_cam_depth else 'False',
             'enable_lidar'           : 'True' if enable_lidar else 'False',
             'enable_imu'             : 'True' if enable_imu else 'False',
+            'head_cam_type'          : head_cam_type,
             'enable_tf_prefix'          : 'True' if enable_tf_prefix else 'False',
             'dxl_sl_port'               : dxl_sl_port,
         }
@@ -452,6 +461,7 @@ def launch_gz(context, *args, **kwargs):
             'enable_hand'        : 'True' if enable_hand else 'False',
             'enable_head'        : 'True' if enable_head else 'False',
             'enable_tf_prefix'   : 'true' if enable_tf_prefix else 'false',
+            'head_cam_type'      : head_cam_type,
         }.items(),
     )
 
@@ -627,7 +637,7 @@ def launch_gz(context, *args, **kwargs):
                                                         ('hand_camera', enable_hand_cam_color, enable_hand_cam_depth))
                     if color_on and depth_on]
 
-    # Gazebo renders depth from its own sensor (the D435's depth imager sits 15 mm from the colour one): a
+    # Gazebo renders depth from its own sensor (the D435/D415 depth imager sits 15 mm from the colour one): a
     # depth_image_proc register node reprojects it with TF depth -> colour, stamped like the colour image.
     def gz_aligned_depth_node(cam):
         c = f'/{robot_name}/{cam}/'

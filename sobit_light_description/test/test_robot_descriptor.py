@@ -21,6 +21,7 @@ VARIANTS = {
     'no_head': {'enable_head': 'False'},
     'no_hand': {'enable_hand': 'False'},
     'no_base': {'enable_mobile_base': 'False'},
+    'head_d415': {'head_cam_type': 'd415'},
 }
 
 try:
@@ -140,6 +141,16 @@ def test_sensors_follow_xacro_args(variant):
         assert (entry.name in kept) == has_link, \
             f'{entry.name}: kept={entry.name in kept}, {entry.frame} in URDF={has_link}'
     assert kept, 'no sensor left'
+
+
+@pytest.mark.parametrize('cam', ['d435', 'd415'])
+def test_head_cam_type_picks_the_model(cam):
+    """head_cam_type swaps the head camera body (realsense2_description mesh), keeping every frame name."""
+    urdf = _model({'head_cam_type': cam})
+    head = urdf.find("link[@name='head_camera_link']")
+    meshes = [m.get('filename') for m in head.iter('mesh')]
+    assert meshes and all(f'/{cam}.' in m for m in meshes), meshes
+    assert _links(urdf) == _links(_model({'head_cam_type': {'d435': 'd415', 'd415': 'd435'}[cam]}))
 
 
 def test_real_controllers_match_descriptor(desc):

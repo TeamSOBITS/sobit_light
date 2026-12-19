@@ -4,11 +4,10 @@
 
   <xacro:property name="M_PI" value="3.14159265359" />
 
-  <!-- Dynamixel datasheet values @ 12V: stall torque [N·m], no-load speed [rad/s] -->
-  <xacro:property name="XM540_W270_TORQUE"   value="10.6" />
-  <xacro:property name="XM540_W270_VELOCITY" value="3.14" /> <!-- 30 rpm -->
-  <xacro:property name="XM540_W150_TORQUE"   value="7.1" />
-  <xacro:property name="XM540_W150_VELOCITY" value="5.24" /> <!-- 50 rpm -->
+  <!-- Dynamixel datasheet values @ 12V (ROBOTIS e-Manual): stall torque [N·m], no-load speed [rad/s].
+       Arm: 4x XM540-W150 (shoulder pitch = ID2 + ID3 in parallel, elbow, forearm roll), the rest XM430-W350. -->
+  <xacro:property name="XM540_W150_TORQUE"   value="7.3" />
+  <xacro:property name="XM540_W150_VELOCITY" value="5.55" /> <!-- 53 rpm -->
   <xacro:property name="XM430_W350_TORQUE"   value="4.1" />
   <xacro:property name="XM430_W350_VELOCITY" value="4.82" /> <!-- 46 rpm -->
 
