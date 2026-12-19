@@ -134,7 +134,7 @@ First, please set up the following environment before proceeding to the next ins
     source ~/colcon_ws/install/setup.bash
     ```
 
-**Local Enviroment Setup:**
+**Local Environment Setup (Kachaka ROS Bridge):**
 1. Clone the Kachaka API
     ```sh
     cd ~/
@@ -181,13 +181,13 @@ First, please set up the following environment before proceeding to the next ins
     ```
 
 > [!NOTE]
-> By writing `sobit_light`, you are setting the `namespace` of the robot. Additionally, `no` stops Kachaka from publishing its own robot_description. For more details, please refer to [Starting ros2_bridge using Docker](https://github.com/TeamSOBITS/kachaka-api/blob/main/docs/ROS2.md#%E3%83%96%E3%83%AA%E3%83%83%E3%82%B8%E3%81%AE%E8%B5%B7%E5%8B%95).\
+> By writing `sobit_light`, you are setting the `namespace` of the robot. Additionally, `no` stops Kachaka from publishing its own robot_description. For more details, please refer to [Starting ros2_bridge using Docker](https://github.com/TeamSOBITS/kachaka-api/blob/jazzy-devel/docs/ROS2.md#%E3%83%96%E3%83%AA%E3%83%83%E3%82%B8%E3%81%AE%E8%B5%B7%E5%8B%95).\
 > If you perform navigation on your own PC without relying on the Kachaka API—that is, when navigating SOBIT LIGHT using the SOBITS Navigation Stack—change the final `yes` to `no`. Switching this setting eliminates the Kachaka-side map, creating a TF structure that does not conflict with the PC's map. For details on this approach, refer to [How to Run emcl2 on Kachaka](https://zenn.dev/ame_b/articles/da4636a0a8048f).
 
 > [!WARNING]
 > Please note that the Kachaka IP might change eventually.
 
-2. Execute the launch file [minimal.launch](sobit_light_bringup/launch/minimal.launch.py) in your **development environment**.
+2. Execute the launch file [real_minimal.launch.py](sobit_light_bringup/launch/real_minimal.launch.py) in your **development environment**.
     ```sh
     ros2 launch sobit_light_bringup real_minimal.launch.py
     ```
@@ -196,8 +196,7 @@ If you did not succeed in connecting to Kachaka, check the following points:
 - Ensure the emergency stop button is not pressed.
 - Verify the battery is sufficiently charged.
 - Confirm the USB hub is connected to the computer.
-- Check if the Dynamixel Dongle is named `/dev/ttyUSB0`.
-  - To verify, run `ls /dev` and if `/dev/ttyUSB1` is displayed, update the `usb_port` in [controllers.urdf.xacro](sobit_light_description/urdf/controllers.urdf.xacro).
+- Check the Dynamixel port: `DXL_SL_PORT`, which `install.sh` writes to `~/.bashrc` (the `/dev/ttyUSB*` of the U2D2 under `/dev/serial/by-id/`), must point at the Dynamixel dongle.
 - Ensure the Kachaka IP is correct.
 - Verify that the `ROS_DOMAIN_ID` is the same on both the Kachaka and the development environment.
 
@@ -219,43 +218,47 @@ dpkg -l | grep ros-jazzy-joy-linux
     3. When the flashing stops and the blue light stays on, the connection is complete.
 
 3. After launching SOBIT LIGHT’s [real_minimal.launch.py](sobit_light_bringup/launch/real_minimal.launch.py) with `enable_teleop:=true` (`ros2 launch sobit_light_bringup real_minimal.launch.py enable_teleop:=true`), start the teleoperation launch.
->[!WARNING] At startup, the manipulator will move to the initial_pose. Please check the manipulator's state before proceeding.
 
 ```sh
 ros2 launch sobits_teleop sobits_teleop.launch.py robot_name:=sobit_light device:=ps4
 ```
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+> [!NOTE]
+> `install.sh` does not clone [sobits_teleop](https://github.com/TeamSOBITS/sobits_teleop); clone it (`jazzy-devel` branch) into the workspace `src` and build it to use teleoperation.
+
 <details>
 <summary>DualShock Buttons and Operation Methods</summary>
 
-### Instructions
+The joint movements for each operation are as follows ([config/sobit_light/ps4.yaml of sobits_teleop](https://github.com/TeamSOBITS/sobits_teleop/blob/jazzy-devel/config/sobit_light/ps4.yaml)).
 
-The joint movements for each operation are as follows.
 #### Manipulator Section (Manipulator Control)
 
 | Operation | X-axis Joint | Y-axis Joint |
 | :---: | --- | --- |
 | △ + L-stick | head_yaw_joint | head_pitch_joint |
-| □ + L-stick | arm_shoulder_roll_joint | arm_shoulder_pitch_joint |
+| ○ + L-stick | arm_shoulder_roll_joint | arm_shoulder_pitch_joint |
 | ✕ + L-stick | arm_forearm_roll_joint | arm_elbow_pitch_joint |
-| ○ + L-stick | arm_wrist_roll_joint | head_pitch_joint |
->In addition, pressing the [R2_button] increases the joint speed.
+| □ + L-stick | arm_wrist_roll_joint | arm_wrist_pitch_joint |
+| R-stick (X-axis) | hand_joint (right closes) | |
+>In addition, holding [L2] increases the joint speed.
 
 | Operation | Action |
-| :---: | --- | 
-| R-stick_button | Close the hand |
-|Share_button| Return to the initial position |
-
+| :---: | --- |
+| SHARE + △ | `initial_pose` |
+| SHARE + ○ | `shutdown_pose` |
+| SHARE + ✕ | `detecting_pose` |
+| SHARE + □ | `initial_moving_pose` |
 
 #### Kachaka Base Control
 
 | Operation | X-axis | Y-axis |
 | :---: | --- | --- |
-| L2 + L-stick | Rotate | Forward / Backward |
+| R1 + L-stick | Rotate | Forward / Backward |
 
->In addition, pressing the [L2_button] increases the base speed.
+>Holding [R2] together with R1 increases the base speed.
+</details>
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
- </details>
 
 
 ### Visualization on RViz2
@@ -270,16 +273,16 @@ If it works correctly, RViz will be displayed as follows.
 ![SOBIT LIGHT Display with RViz](sobit_light/docs/img/sobit_light_rviz.png)
 
 The Rerun visualization bridge lives at https://github.com/TeamSOBITS/sobits_viz.
-Launch it with `ros2 launch sobits_viz_rerun rerun.launch.py robot_name:=sobit_light use_sim_time:=true`.
+Launch it with `ros2 launch sobits_viz_rerun rerun.launch.py robot_name:=sobit_light use_sim_time:=true` (or `enable_viz:=rerun` on `sim_minimal` / `real_minimal`).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ### One entry point: sim_minimal
 
-[sim_minimal.launch.py](sobit_light_bringup/launch/sim_minimal.launch.py) starts any of the three simulators below with one command. `simulator:=gz|isaac|mujoco` (default `gz`) picks the backend `launch/include/<sim>_minimal.launch.py`; the other arguments are the union of theirs, and each launcher only receives the ones it declares (`--show-args` lists them all). The arguments every SOBITS robot shares (world, spawn pose, `enable_viz`, ...) come from `sobits_sim_worlds.sim_launch` and have the same names and defaults as on SOBIT HOME and SOBIT PRO; every simulator defaults to `world_model:=rcjo2026_arena`.
+[sim_minimal.launch.py](sobit_light_bringup/launch/sim_minimal.launch.py) starts any of the three simulators below with one command. `simulator:=gz|isaac|mujoco` (default `gz`) picks that simulator's setup in `sobits_sim_worlds.sim_launch`; the other arguments are the union of the simulators' arguments, and one left empty takes the chosen simulator's default (`--show-args` lists them all). The arguments every SOBITS robot shares (world, spawn pose, `enable_viz`, ...) come from `sobits_sim_worlds.sim_launch` and have the same names and defaults as on SOBIT HOME and SOBIT PRO; every simulator defaults to `world_model:=rcjo2026_arena`.
 
 ```sh
-ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcjo2025_arena headless:=true
+ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcjo2025_arena
 ```
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -304,6 +307,8 @@ At present, the following virtual environments are available.
 | `rcjo2026_arena` | Spawns the RCJ Open 2026 arena world (default). |
 | `rcw2026_arena` | Spawns the RoboCup 2026 arena world, with hinged doors. |
 
+More layouts (`rcw2026_hri`, ...) are in `config/worlds/` of [sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_sim_worlds).
+
 Choose the environment with the `world_model` launch argument (or an absolute path to a world file); `world_closed:=true` loads the closed arena (2.5 m walls, ceiling and room lights). The worlds are loaded through [sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_sim_worlds), which also sets the Gazebo model path.
 
 ```sh
@@ -311,7 +316,7 @@ ros2 launch sobit_light_bringup sim_minimal.launch.py world_model:=rcw2026_arena
 ```
 
 If it works correctly, the following Gazebo screen will be displayed.
-![SOBIT LIGHT Gazebo Ignition](sobit_light/docs/img/sobit_light_gz_sim.png)
+![SOBIT LIGHT Gazebo Harmonic](sobit_light/docs/img/sobit_light_gz_sim.png)
 
 > [!TIP]
 > Since it is equipped with sensors similar to the actual machine, the processing may become heavy depending on the computer. Switch off the sensors you do not need with launch arguments (all default to `true`): `enable_front_cam_color`, `enable_back_cam_color`, `enable_head_cam_color`, `enable_head_cam_depth`, `enable_hand_cam_color`, `enable_hand_cam_depth`, `enable_lidar`, `enable_imu` (Gazebo only).
@@ -376,7 +381,7 @@ The host setup (Isaac install, assets, the `~/colcon_ws` link) is described in t
 
 1. On the host, start the runner and leave it running:
     ```sh
-    ~/docker_containers/jazzy_sobit_home_2_moveit_ws/src/urdf2usd_ros/scripts/isaac_sim.sh
+    ~/colcon_ws/src/urdf2usd_ros/scripts/isaac_sim.sh
     ```
 2. In the container, launch the robot. The launch loads the world, spawns the robot and starts the ROS stack:
     ```sh
@@ -402,7 +407,7 @@ Ctrl-C on the launch leaves Isaac running (and playing). Launching again reloads
 
 ### Run on MuJoCo
 
-MuJoCo runs inside the container through the SOBITS fork of [mujoco_ros2_control](https://github.com/ros-controls/mujoco_ros2_control) (branch `feat/runtime-spawn`, built from source: the `ros-jazzy-mujoco-ros2-control` release has no `mujoco_sim_server`); the host needs nothing.
+MuJoCo runs inside the container through the SOBITS fork of [mujoco_ros2_control](https://github.com/TeamSOBITS/mujoco_ros2_control) (branch `main`, cloned by the sobits_sim_worlds `install.sh` and built from source: the `ros-jazzy-mujoco-ros2-control` release has no `mujoco_sim_server`); the host needs nothing.
 World first, robot later: `mujoco_sim_server` (sobits_sim_worlds `sim_world.launch.py`) loads the world, steps the physics, publishes `/clock` and serves `simulation_interfaces` under `/mujoco_sim_server`; `robot.launch.py simulator:=mujoco` spawns the robot MJCF into it, runs its own `controller_manager` and deletes the robot again when it stops. There is no Simulate window: watch through the robot's cameras or a viewer (`enable_viz`).
 
 ```sh
@@ -416,9 +421,9 @@ ros2 launch sobit_light_bringup robot.launch.py simulator:=mujoco mujoco_robot:=
 
 `sim_minimal` starts `sim_world.launch.py` with the world (`<asset_root>/mjcf/<world>[_closed]/`) and `robot.launch.py` with the robot MJCF (`<asset_root>/mjcf/robots/sobit_light/sobit_light.xml`) at the spawn pose.
 
-[sim_minimal.launch.py](sobit_light_bringup/launch/sim_minimal.launch.py) `simulator:=mujoco` takes the arguments of the Gazebo launch (spawn pose, module/sensor flags except `enable_imu`, `enable_viz`), plus `world_model` (default `rcjo2026_arena`, or an absolute MJCF path), `world_closed` and `asset_root` (as for Isaac).
+[sim_minimal.launch.py](sobit_light_bringup/launch/sim_minimal.launch.py) `simulator:=mujoco` takes the arguments of the Gazebo launch (spawn pose, module/sensor flags except `enable_imu`, `enable_viz`), plus `world_model` (default `rcjo2026_arena`, or an absolute MJCF path), `world_closed`, `asset_root` (as for Isaac), `robot_mjcf` (empty: `<asset_root>/mjcf/robots/sobit_light/sobit_light.xml`) and `mujoco_plugins_config` (empty: [mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml)).
 
-The URDF switches the `ros2_control` block to `SimEntitySystem` (`simulator:=mujoco`), which exchanges joint states and position / velocity commands with the spawned robot in the server; its joints drive the MJCF actuators of the same name and `wheel_controller` drives the base as in Gazebo. Before the spawn, the camera and lidar topics and frames of [mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml) are set on the server; a disabled camera is only rendered on request (`policy: polled`). The server publishes the lidars whatever `enable_lidar` says and renders every camera at the world's `camera_rate` (`sim_world.launch.py`).
+The URDF switches the `ros2_control` block to `SimEntitySystem` (`simulator:=mujoco`), which exchanges joint states and position / velocity commands with the spawned robot in the server; its joints drive the MJCF actuators of the same name and `wheel_controller` drives the base as in Gazebo. Before the spawn, the camera and lidar topics and frames of [mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml) are set on the server; a disabled stream gets no topic and a camera with both streams off is not rendered (`policy: disabled`), `enable_lidar:=false` keeps the lidar off ROS, and every camera renders at the world's `camera_rate` (`sim_world.launch.py`).
 
 **Known differences**:
 
@@ -484,7 +489,7 @@ This is a summary of information for moving the joints (pan-tilt mechanism and m
     ---
     # Feedback
     string[] current_joint_names                    # Currently moving joint name(s)
-    float64[] current_joint_rad                     # Currently moving joint position(s)
+    float32[] current_joint_rad                     # Currently moving joint position(s)
     # float32[] current_joint_vel                   # Currently moving joint velocity(s)
     builtin_interfaces/Duration move_time           # Elapsed time length
     ```
@@ -492,9 +497,9 @@ This is a summary of information for moving the joints (pan-tilt mechanism and m
 > [!NOTE]
 > Please check the previously defined joint names in the [Joints Name](#joints-name) section.
  
-3. `move_hand_to_target_coord` : Checks how to move the hand to the given xyz coordinates .
+3. `get_hand_to_coord` (service) : Checks how to move the hand to the given xyz coordinates.
     ```yaml
-    # MoveHandToTargetCoord.srv
+    # GetHandToTargetCoord.srv
     # Request
     geometry_msgs/TransformStamped target_coord     # Target coordinates
 
@@ -507,9 +512,9 @@ This is a summary of information for moving the joints (pan-tilt mechanism and m
     string message                                  # Result message
     ```
 
-4.  `move_hand_to_target_tf` : Checks how to move the hand to the given tf name.
+4.  `get_hand_to_tf` (service) : Checks how to move the hand to the given tf name.
     ```yaml
-    # MoveHandToTargetTF.srv
+    # GetHandToTargetTF.srv
     # Request
     string target_frame                             # Frame name to be grasped
     geometry_msgs/TransformStamped tf_differential  # Differential coordinates of Target frame
@@ -549,20 +554,24 @@ The joint names of SOBIT LIGHT and their constants are listed below.
 Poses can be added and edited in the file [pose_list.yaml](sobit_light_library/config/pose_list.yaml). The format is as follows:
 
 ```yaml
-poses:
-    - initial_pose
-    - detecting_pose
-    - following_pose
+/**:
+  ros__parameters:
+    poses:
+      - shutdown_pose
+      - initial_pose
+      - initial_moving_pose
+      - detecting_pose
+      ...
 
-initial_pose:
-    arm_shoulder_roll  : 0.0
-    arm_shoulder_pitch : -1.5708
-    arm_elbow_pitch    : 0.0
-    arm_forearm_roll   : 0.0
-    arm_wrist_pitch    : 0.0
-    arm_wrist_roll     : 0.0
-    head_yaw           : 0.0
-    head_pitch         : 0.0
+    initial_pose:
+      arm_shoulder_roll  : 0.0
+      arm_shoulder_pitch : -1.5708
+      arm_elbow_pitch    : 0.0
+      arm_forearm_roll   : 0.0
+      arm_wrist_pitch    : 0.0
+      arm_wrist_roll     : 0.0
+      head_yaw           : 0.0
+      head_pitch         : 0.0
 ...
 ```  
 
@@ -583,7 +592,7 @@ This is a summary of information for moving the SOBIT LIGHT moving mechanism.
 
 #### Moving Methods
 
-1.  `move_wheel_linear` : Perform translational motion (straight-line only).
+1.  `move_wheel_linear` : Perform translational motion (straight-line only, units: m).
     ```yaml
     # MoveWheelLinear.action
     # Goal
@@ -613,14 +622,14 @@ This is a summary of information for moving the SOBIT LIGHT moving mechanism.
     builtin_interfaces/Duration total_elapsed_time  # Finished time length
     ---
     # Feedback
-    geometry_msgs/Point current_point               # Currently displaced distance
+    float32 current_yaw                             # Currently rotated angle
     builtin_interfaces/Duration move_time           # Currently elapsed time
     ```
 
-</details>
-
-> ![TIP]
+> [!TIP]
 > You can also use the Kachaka-API library to move the mobile base. Here you have the Japanese-only [documentation](https://github.com/pf-robotics/kachaka-api/blob/main/docs/kachaka_api_client.ipynb).
+
+</details>
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -685,7 +694,7 @@ TBD
 | RGB-D | RealSense D415 (head), RealSense D405 (hand) |
 | Speaker | Jabra Speak 710 |
 | Microphone | MKE 400 |
-| Actuator (Arm) | 4 x XM540-W150, 6 x XM430-W320 |
+| Actuator (Arm) | 4 x XM540-W150, 6 x XM430-W350 |
 | Power Supply | Makita 6.0Ah 18V |
 | PC Connection | USB + Wireless (Kachaka) |
 

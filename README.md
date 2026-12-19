@@ -169,7 +169,8 @@ Preferred Robotics(c)が開発した[カチャカ](https://kachaka.life/home/)�
     kachaka <カチャカのIPアドレス> sobit_light no yes
     ```
 > [!NOTE]
-> `sobit_light`を書くことによって，ロボットの`namespace`を設定しています．また，`no`では，Kachaka側のrobot_descriptionの発行を停止させます．詳細は kachaka-api 側のドキュメントも確認してください．
+> `sobit_light`を書くことによって，ロボットの`namespace`を設定しています．また，`no`では，Kachaka側のrobot_descriptionの発行を停止させます．詳細は[Dockerを用いたros2_bridgeの起動](https://github.com/TeamSOBITS/kachaka-api/blob/jazzy-devel/docs/ROS2.md#%E3%83%96%E3%83%AA%E3%83%83%E3%82%B8%E3%81%AE%E8%B5%B7%E5%8B%95)を確認してください．\
+> Kachaka APIに頼らず自分のPCでナビゲーションを行う場合（SOBITS Navigation StackでSOBIT LIGHTを動かす場合）は，最後の`yes`を`no`に変更してください．Kachaka側の地図が無効になり，PC側の地図と競合しないTF構造になります．詳しくは[カチャカでemcl2を動かす方法](https://zenn.dev/ame_b/articles/da4636a0a8048f)を参照してください．
 
 > [!WARNING]
 > Kachaka の IP は変わる可能性がありますのでご注意ください．
@@ -183,7 +184,7 @@ Preferred Robotics(c)が開発した[カチャカ](https://kachaka.life/home/)�
 - 緊急停止ボタンが押下されていないか
 - バッテリが十分に充電されているか
 - USB hub がパソコンと接続されているか
-- USB デバイス名が想定通りか（例: `/dev/ttyUSB*`）
+- Dynamixelのポート（`install.sh`が`~/.bashrc`に書き込む`DXL_SL_PORT`．`/dev/serial/by-id/`のU2D2から求めた`/dev/ttyUSB*`）が正しいか
 - Kachaka IP が正しいか
 - `ROS_DOMAIN_ID` が一致しているか
 
@@ -197,12 +198,49 @@ dpkg -l | grep ros-jazzy-joy-linux
 ```
 
 2. Bluetooth を使用して PC と dualshock の接続を行う
-- HOME + SHARE を青点滅まで長押し → Bluetooth で "Wireless Controller" を選択
+    1. DualShockのHOMEボタンとSHAREボタンを青色に点滅するまで同時に長押しします．
+    2. Bluetoothをオンにし，"Wireless Controller"を選択します．
+    3. 点滅が止まり，青色の点灯に変われば接続完了です．
 
 3. `real_minimal.launch.py` を `enable_teleop:=true` で起動後（`ros2 launch sobit_light_bringup real_minimal.launch.py enable_teleop:=true`）、テレオペ launch を起動
 ```sh
 ros2 launch sobits_teleop sobits_teleop.launch.py robot_name:=sobit_light device:=ps4
 ```
+
+> [!NOTE]
+> [sobits_teleop](https://github.com/TeamSOBITS/sobits_teleop)は`install.sh`ではcloneされません．使用する場合はワークスペースの`src`に（`jazzy-devel`ブランチで）cloneしてビルドしてください．
+
+<details>
+<summary>DualShockのボタンと操作方法</summary>
+
+各操作のジョイントの動きは次の通りです（[sobits_teleopのconfig/sobit_light/ps4.yaml](https://github.com/TeamSOBITS/sobits_teleop/blob/jazzy-devel/config/sobit_light/ps4.yaml)）．
+
+#### マニピュレータ部
+
+| 操作 | X軸のジョイント | Y軸のジョイント |
+| :---: | --- | --- |
+| △ + Lスティック | head_yaw_joint | head_pitch_joint |
+| ○ + Lスティック | arm_shoulder_roll_joint | arm_shoulder_pitch_joint |
+| ✕ + Lスティック | arm_forearm_roll_joint | arm_elbow_pitch_joint |
+| □ + Lスティック | arm_wrist_roll_joint | arm_wrist_pitch_joint |
+| Rスティック（X軸） | hand_joint（右で閉じる） | |
+>また，[L2]を押しながら操作するとジョイントの速度が上がります．
+
+| 操作 | 動作 |
+| :---: | --- |
+| SHARE + △ | `initial_pose` |
+| SHARE + ○ | `shutdown_pose` |
+| SHARE + ✕ | `detecting_pose` |
+| SHARE + □ | `initial_moving_pose` |
+
+#### 台車（Kachaka）部
+
+| 操作 | X軸 | Y軸 |
+| :---: | --- | --- |
+| R1 + Lスティック | 旋回 | 前進・後退 |
+
+>R1と同時に[R2]を押すと台車の速度が上がります．
+</details>
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
@@ -215,23 +253,25 @@ ros2 launch sobit_light_description display.launch.py
 ![SOBIT LIGHT Display with Rviz](sobit_light/docs/img/sobit_light_rviz.png)
 
 Rerunでの可視化ブリッジは https://github.com/TeamSOBITS/sobits_viz にあります．
-`ros2 launch sobits_viz_rerun rerun.launch.py robot_name:=sobit_light use_sim_time:=true` で起動できます．
+`ros2 launch sobits_viz_rerun rerun.launch.py robot_name:=sobit_light use_sim_time:=true` で起動できます（`sim_minimal`・`real_minimal`では`enable_viz:=rerun`でも起動できます）．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
 ### 共通の入口：sim_minimal
 
 [sim_minimal.launch.py](sobit_light_bringup/launch/sim_minimal.launch.py)を使うと，以下の3つのシミュレータを1つのコマンドで起動できます．
-`simulator:=gz|isaac|mujoco`（デフォルトは`gz`）でバックエンドの`launch/include/<sim>_minimal.launch.py`を選択します．その他の引数は各launchファイルの引数の和集合であり，それぞれのlaunchファイルには宣言されている引数だけが渡されます（`--show-args`で一覧を確認できます）．
+`simulator:=gz|isaac|mujoco`（デフォルトは`gz`）で`sobits_sim_worlds.sim_launch`のシミュレータごとの起動処理を選択します．その他の引数は各シミュレータの引数の和集合であり，空のままの引数には選択したシミュレータのデフォルトが入ります（`--show-args`で一覧を確認できます）．
 全SOBITSロボット共通の引数（ワールド，出現位置，`enable_viz`など）は`sobits_sim_worlds.sim_launch`で定義され，SOBIT HOMEやSOBIT PROと同じ名前・デフォルトです．`world_model`のデフォルトはどのシミュレータでも`rcjo2026_arena`です．
 
 ```sh
-ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcjo2025_arena headless:=true
+ros2 launch sobit_light_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcjo2025_arena
 ```
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
 ### シミュレータの実行方法
+
+SOBIT LIGHTはGazebo Harmonicのシミュレーション環境を持ち，実機がなくても動作を確認できます．
 
 ```sh
 ros2 launch sobit_light_bringup sim_minimal.launch.py
@@ -248,6 +288,8 @@ ros2 launch sobit_light_bringup sim_minimal.launch.py
 | `rcjo2025_arena` | RCJ Open 2025のアリーナを出現． |
 | `rcjo2026_arena` | RCJ Open 2026のアリーナを出現（デフォルト）． |
 | `rcw2026_arena` | RoboCup 2026のアリーナ（ヒンジ付きドア）を出現． |
+
+その他のレイアウト（`rcw2026_hri`など）は[sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_sim_worlds)の`config/worlds/`にあります．
 
 環境は起動引数`world_model`（またはワールドファイルの絶対パス）で選択します．`world_closed:=true`で閉じたアリーナ（高さ2.5 mの壁，天井，部屋ごとの照明）になります．ワールドは[sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_sim_worlds)経由で読み込まれ，Gazeboのモデルパスもそこで設定されます．
 
@@ -323,7 +365,7 @@ Gazeboの代わりにIsaac Sim 6.1も利用できます．Isaac Simはホスト�
 
 1. ホスト側でランナーを起動し，そのままにしておきます．
     ```sh
-    ~/docker_containers/jazzy_sobit_home_2_moveit_ws/src/urdf2usd_ros/scripts/isaac_sim.sh
+    ~/colcon_ws/src/urdf2usd_ros/scripts/isaac_sim.sh
     ```
 2. コンテナ内でロボットを起動します．ワールドの読み込み，ロボットの出現，ROSスタックの起動まで自動で行われます．
     ```sh
@@ -351,7 +393,7 @@ launchをCtrl-Cで終了しても，Isaacは起動（再生）したままです
 
 ### MuJoCoでの実行方法
 
-MuJoCoはSOBITS版の[mujoco_ros2_control](https://github.com/ros-controls/mujoco_ros2_control)（ブランチ`feat/runtime-spawn`，ソースからビルド．`ros-jazzy-mujoco-ros2-control`のリリースには`mujoco_sim_server`がありません）によりコンテナ内で動作するため，ホスト側の準備は不要です．
+MuJoCoはSOBITS版の[mujoco_ros2_control](https://github.com/TeamSOBITS/mujoco_ros2_control)（ブランチ`main`，sobits_sim_worldsの`install.sh`がcloneしてソースからビルド．`ros-jazzy-mujoco-ros2-control`のリリースには`mujoco_sim_server`がありません）によりコンテナ内で動作するため，ホスト側の準備は不要です．
 ワールドが先，ロボットは後：`mujoco_sim_server`（sobits_sim_worldsの`sim_world.launch.py`）がワールドを読み込み，物理を進め，`/clock`を配信し，`/mujoco_sim_server`で`simulation_interfaces`を提供します．`robot.launch.py simulator:=mujoco`がロボットのMJCFをそこへ出現させて自身の`controller_manager`を動かし，終了時にロボットを削除します．Simulateウィンドウはありません．ロボットのカメラかビューア（`enable_viz`）で確認します．
 
 ```sh
@@ -365,10 +407,10 @@ ros2 launch sobit_light_bringup robot.launch.py simulator:=mujoco mujoco_robot:=
 
 `sim_minimal`は`sim_world.launch.py`をワールド（`<asset_root>/mjcf/<world>[_closed]/`）で，`robot.launch.py`をロボットのMJCF（`<asset_root>/mjcf/robots/sobit_light/sobit_light.xml`）と出現位置で起動します．
 
-[sim_minimal.launch.py](sobit_light_bringup/launch/sim_minimal.launch.py) `simulator:=mujoco`はGazebo起動の引数（出現位置，`enable_imu`を除くモジュール・センサの引数，`enable_viz`）に加えて，`world_model`（デフォルトは`rcjo2026_arena`，またはMJCFの絶対パス），`world_closed`，`asset_root`（Isaacと同じ）を持ちます．
+[sim_minimal.launch.py](sobit_light_bringup/launch/sim_minimal.launch.py) `simulator:=mujoco`はGazebo起動の引数（出現位置，`enable_imu`を除くモジュール・センサの引数，`enable_viz`）に加えて，`world_model`（デフォルトは`rcjo2026_arena`，またはMJCFの絶対パス），`world_closed`，`asset_root`（Isaacと同じ），`robot_mjcf`（空の場合は`<asset_root>/mjcf/robots/sobit_light/sobit_light.xml`），`mujoco_plugins_config`（空の場合は[mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml)）を持ちます．
 
 URDFの`ros2_control`ブロックは`SimEntitySystem`（サーバ内の出現したロボットと関節状態・位置／速度指令をやり取りする）に切り替わり（`simulator:=mujoco`），各ジョイントは同名のMJCFアクチュエータを駆動します．台車はGazeboと同様に`wheel_controller`で動かします．
-出現前に，[mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml)のカメラとLiDARのトピックとフレームをサーバに設定します．無効にしたカメラは要求時のみ描画されます（`policy: polled`）．LiDARは`enable_lidar`に関わらず配信され，カメラはすべてワールドの`camera_rate`（`sim_world.launch.py`）で描画されます．
+出現前に，[mujoco_plugins.yaml](sobit_light_bringup/config/mujoco_plugins.yaml)のカメラとLiDARのトピックとフレームをサーバに設定します．無効にしたストリームはトピックを持たず，カラーとデプスの両方を無効にしたカメラは描画されません（`policy: disabled`）．`enable_lidar:=false`ではLiDARをROSに配信しません．カメラはすべてワールドの`camera_rate`（`sim_world.launch.py`）で描画されます．
 
 **既知の違い**：
 
@@ -434,7 +476,7 @@ SOBIT LIGHTのパンチルト機構とマニピュレータを動かすための
     ---
     # Feedback
     string[] current_joint_names                    # Currently moving joint name(s)
-    float64[] current_joint_rad                     # Currently moving joint position(s)
+    float32[] current_joint_rad                     # Currently moving joint position(s)
     # float32[] current_joint_vel                   # Currently moving joint velocity(s)
     builtin_interfaces/Duration move_time           # Elapsed time length
     ```
@@ -442,9 +484,9 @@ SOBIT LIGHTのパンチルト機構とマニピュレータを動かすための
 > [!NOTE]
 > ジョイント名については[ジョイント名](#ジョイント名)をご確認ください．
 
-3. `move_hand_to_target_coord` : ハンドをxyz座標に届くように各関節の角度を確認します．
+3. `get_hand_to_coord`（サービス） : ハンドをxyz座標に届くように各関節の角度を確認します．
     ```yaml
-    # MoveHandToTargetCoord.srv
+    # GetHandToTargetCoord.srv
     # Request
     geometry_msgs/TransformStamped target_coord     # Target coordinates
 
@@ -457,9 +499,9 @@ SOBIT LIGHTのパンチルト機構とマニピュレータを動かすための
     string message                                  # Result message
     ```
 
-4.  `move_hand_to_target_tf` : ハンドをtf名に届くように各関節の角度を確認します．
+4.  `get_hand_to_tf`（サービス） : ハンドをtf名に届くように各関節の角度を確認します．
     ```yaml
-    # MoveHandToTargetTF.srv
+    # GetHandToTargetTF.srv
     # Request
     string target_frame                             # Frame name to be grasped
     geometry_msgs/TransformStamped tf_differential  # Differential coordinates of Target frame
@@ -499,24 +541,31 @@ SOBIT LIGHTのジョイント名とその定数名を以下の通りです．
 [pose_list.yaml](sobit_light_library/config/pose_list.yaml)というファイルでポーズの追加・編集ができます．以下のようなフォーマットになります．
 
 ```yaml
-poses:
-    - initial_pose
-    - detecting_pose
-    - following_pose
+/**:
+  ros__parameters:
+    poses:
+      - shutdown_pose
+      - initial_pose
+      - initial_moving_pose
+      - detecting_pose
+      ...
 
-initial_pose:
-    arm_shoulder_roll  : 0.0
-    arm_shoulder_pitch : -1.5708
-    arm_elbow_pitch    : 0.0
-    arm_forearm_roll   : 0.0
-    arm_wrist_pitch    : 0.0
-    arm_wrist_roll     : 0.0
-    head_yaw           : 0.0
-    head_pitch         : 0.0
+    initial_pose:
+      arm_shoulder_roll  : 0.0
+      arm_shoulder_pitch : -1.5708
+      arm_elbow_pitch    : 0.0
+      arm_forearm_roll   : 0.0
+      arm_wrist_pitch    : 0.0
+      arm_wrist_roll     : 0.0
+      head_yaw           : 0.0
+      head_pitch         : 0.0
 ...
 ```  
 
-定義したいポース名を`poses`に追加し，その後ポース名の下に各ジョイントの角度を設定します．
+定義したいポーズ名を`poses`に追加し，その後ポーズ名の下に各ジョイントの角度を設定します．
+
+> [!NOTE]
+> ジョイント名に`_joint`を付ける必要はありません．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
@@ -530,7 +579,7 @@ SOBIT LIGHTの移動機構(Kachaka)を動かすための情報まとめです．
 
 #### 動作方法
 
-1.  `move_wheel_linear` : 並進（前進・後退のみ）に移動させます．(弧度法：meters)
+1.  `move_wheel_linear` : 並進（前進・後退のみ）に移動させます．(単位：m)
     ```yaml
     # MoveWheelLinear.action
     # Goal
@@ -547,7 +596,7 @@ SOBIT LIGHTの移動機構(Kachaka)を動かすための情報まとめです．
     builtin_interfaces/Duration move_time           # Currently elapsed time
     ```  
 
-2.  `move_wheel_rotate` : 回転運動を行う．(弧度法：Radian)
+2.  `move_wheel_rotate` : 回転運動を行う．(単位：rad)
     ```yaml
     # MoveWheelRotate.action
     # Goal
@@ -560,11 +609,11 @@ SOBIT LIGHTの移動機構(Kachaka)を動かすための情報まとめです．
     builtin_interfaces/Duration total_elapsed_time  # Finished time length
     ---
     # Feedback
-    geometry_msgs/Point current_point               # Currently displaced distance
+    float32 current_yaw                             # Currently rotated angle
     builtin_interfaces/Duration move_time           # Currently elapsed time
     ```
 
-> ![TIP]
+> [!TIP]
 > モバイルベースの移動にはKachaka-APIライブラリも利用できます。詳しくは日本語のみの[ドキュメント](https://github.com/pf-robotics/kachaka-api/blob/main/docs/kachaka_api_client.ipynb)をご参照ください。
 
 </details>
@@ -630,7 +679,7 @@ TBD
 | RGB-D | RealSense D415（ヘッド）、RealSense D405（ハンド） |
 | スピーカー | Jabra Speak 710 |
 | マイク | MKE 400 |
-| アクチュエータ（アーム） | XM540-W150 ×4、XM430-W320 ×6 |
+| アクチュエータ（アーム） | XM540-W150 ×4、XM430-W350 ×6 |
 | 電源 | マキタ 6.0Ah 18V |
 | PC接続 | USB + 無線（カチャカ） |
 
@@ -724,9 +773,9 @@ TBD
 
 * [Kachaka API](https://github.com/pf-robotics/kachaka-api)
 * [Dynamixel Hardware](https://github.com/dynamixel-community/dynamixel_hardware)
-* [ROS Humble](https://docs.ros.org/en/humble/index.html)
-* [ROS2 Control](https://control.ros.org/humble/index.html)
-* [ROS2 Control Gazebo](https://github.com/ros-controls/gz_ros2_control)
+* [ROS Jazzy](https://docs.ros.org/en/jazzy/index.html)
+* [ros2_control](https://control.ros.org/)
+* [gz_ros2_control](https://github.com/ros-controls/gz_ros2_control)
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
