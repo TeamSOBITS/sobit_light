@@ -224,23 +224,23 @@ ros2 launch sobits_teleop sobits_teleop.launch.py robot_name:=sobit_light device
 | ○ + Lスティック | arm_shoulder_roll_joint | arm_shoulder_pitch_joint |
 | ✕ + Lスティック | arm_forearm_roll_joint | arm_elbow_pitch_joint |
 | □ + Lスティック | arm_wrist_roll_joint | arm_wrist_pitch_joint |
-| Rスティック（X軸） | hand_joint（右で閉じる） | |
->また，[L2]を押しながら操作するとジョイントの速度が上がります．
+| L1 + Lスティック | | hand_joint（上で開く，下で閉じる） |
+
+L3（Lスティックを押し込む）でグリッパを開閉します．
 
 | 操作 | 動作 |
 | :---: | --- |
 | SHARE + △ | `initial_pose` |
-| SHARE + ○ | `shutdown_pose` |
-| SHARE + ✕ | `detecting_pose` |
+| SHARE + ○ | `detecting_pose` |
+| SHARE + ✕ | `shutdown_pose` |
 | SHARE + □ | `initial_moving_pose` |
 
 #### 台車（Kachaka）部
 
 | 操作 | X軸 | Y軸 |
 | :---: | --- | --- |
-| R1 + Lスティック | 旋回 | 前進・後退 |
-
->R1と同時に[R2]を押すと台車の速度が上がります．
+| R1 + Lスティック | | 前進・後退 |
+| R1 + Rスティック | 旋回 | |
 </details>
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
