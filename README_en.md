@@ -240,23 +240,23 @@ The joint movements for each operation are as follows ([config/sobit_light/ps4.y
 | ○ + L-stick | arm_shoulder_roll_joint | arm_shoulder_pitch_joint |
 | ✕ + L-stick | arm_forearm_roll_joint | arm_elbow_pitch_joint |
 | □ + L-stick | arm_wrist_roll_joint | arm_wrist_pitch_joint |
-| R-stick (X-axis) | hand_joint (right closes) | |
->In addition, holding [L2] increases the joint speed.
+| L1 + L-stick | | hand_joint (up opens, down closes) |
+
+L3 (press the L-stick) opens / closes the gripper.
 
 | Operation | Action |
 | :---: | --- |
 | SHARE + △ | `initial_pose` |
-| SHARE + ○ | `shutdown_pose` |
-| SHARE + ✕ | `detecting_pose` |
+| SHARE + ○ | `detecting_pose` |
+| SHARE + ✕ | `shutdown_pose` |
 | SHARE + □ | `initial_moving_pose` |
 
 #### Kachaka Base Control
 
 | Operation | X-axis | Y-axis |
 | :---: | --- | --- |
-| R1 + L-stick | Rotate | Forward / Backward |
-
->Holding [R2] together with R1 increases the base speed.
+| R1 + L-stick | | Forward / Backward |
+| R1 + R-stick | Rotate | |
 </details>
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
