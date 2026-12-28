@@ -224,7 +224,7 @@ ros2 launch sobits_teleop sobits_teleop.launch.py robot_name:=sobit_light device
 | ○ + Lスティック | arm_shoulder_roll_joint | arm_shoulder_pitch_joint |
 | ✕ + Lスティック | arm_forearm_roll_joint | arm_elbow_pitch_joint |
 | □ + Lスティック | arm_wrist_roll_joint | arm_wrist_pitch_joint |
-| L1 + Lスティック | | hand_joint（上で開く，下で閉じる） |
+| L1 + Lスティック | | hand_joint（左で開く，右で閉じる） |
 
 L3（Lスティックを押し込む）でグリッパを開閉します．
 
