@@ -240,7 +240,7 @@ The joint movements for each operation are as follows ([config/sobit_light/ps4.y
 | ○ + L-stick | arm_shoulder_roll_joint | arm_shoulder_pitch_joint |
 | ✕ + L-stick | arm_forearm_roll_joint | arm_elbow_pitch_joint |
 | □ + L-stick | arm_wrist_roll_joint | arm_wrist_pitch_joint |
-| L1 + L-stick | | hand_joint (up opens, down closes) |
+| L1 + L-stick | | hand_joint (left opens, right closes) |
 
 L3 (press the L-stick) opens / closes the gripper.
 
